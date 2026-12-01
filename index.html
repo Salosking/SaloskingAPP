@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#146C53">
+<meta name="theme-color" content="#1884FA">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,30 +15,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-/* Palette (Salosky): 60% warm neutrals, 30% emerald structure, 10% butter yellow for actions and highlights. Text on yellow is always dark emerald. */
+/* Palette: solo los colores del manual de marca que subió Salosky. Azules 306C #3BCBFF, 299C #22A4FB, 285C #1884FA; verdes 375C #A4E800, 368C #6FD227, 361C #4BC022; gris 424C #727272. Neutros y tintas derivados de esos tonos. */
 :root{
-  --bg:#FAF9F5; --surface:#FFFFFF; --sunk:#F3F1E9; --fg:#222926; --muted:#5E6A64; --line:#E4E1D6;
-  --brand:#146C53; --brand-deep:#0B4635; --brand-fg:#FAF9F5;
-  --accent:#146C53; --accent-fg:#FAF9F5; --accent-soft:#E2EFE9;
-  --cta:#F6D878; --cta-fg:#0B4635; --cream:#FBF1C7; --cream-fg:#0B4635;
-  --ok:#146C53; --ok-soft:#E2EFE9; --warn:#9A6A00; --warn-soft:#FBF1C7; --danger:#B3362F;
-  --s2:#C99A1E;
+  --bg:#F3F7FB; --surface:#FFFFFF; --sunk:#EDF3F9; --fg:#0F1E2E; --muted:#6B7480; --line:#E0E8F1;
+  --brand:#1884FA; --blue2:#22A4FB; --sky:#3BCBFF; --lime:#A4E800; --green:#6FD227; --gray:#727272;
+  --brand-deep:#0E5FC2; --brand-fg:#FFFFFF;
+  --accent:#1884FA; --accent-fg:#FFFFFF; --accent-soft:#E4F1FF; --ink:#0E5FC2;
+  --cta:#6FD227; --cta2:#4BC022; --cta-fg:#0F1E2E; --cream:#E6F6FF; --cream-fg:#0B4C9A;
+  --ok:#4BC022; --ok-soft:#EAF8E2; --warn:#B26A00; --warn-soft:#FFF4DE; --danger:#D23B3B;
+  --s2:#4BC022; --shadow:0 1px 2px rgba(15,30,46,.05),0 8px 24px rgba(15,30,46,.07);
+  --hero-top:#1884FA; --hero:linear-gradient(180deg,#1884FA 0%,#22A4FB 62%,#3BCBFF 118%);
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --r:10px;
+  --r:12px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0E1714; --surface:#15211D; --sunk:#111C18; --fg:#EDEBE3; --muted:#9CAEA6; --line:#25362F;
-  --brand:#0B4635; --brand-deep:#08362A; --brand-fg:#FAF9F5;
-  --accent:#5CC29C; --accent-fg:#0B1F18; --accent-soft:#173329;
-  --cta:#F6D878; --cta-fg:#0B4635; --cream:#2E2A17; --cream-fg:#F6D878;
-  --ok:#5CC29C; --ok-soft:#173329; --warn:#F0C15A; --warn-soft:#2E2A17; --danger:#FF7A70; --s2:#F6D878; color-scheme:dark}}
+  --bg:#07111C; --surface:#0E1B2A; --sunk:#0A1522; --fg:#E7F0F9; --muted:#9AA6B3; --line:#1C2B3C;
+  --brand-deep:#0B4C9A; --accent:#3BCBFF; --accent-fg:#04223D; --accent-soft:#0F2A44; --ink:#3BCBFF;
+  --cream:#0F2A44; --cream-fg:#BDE9FF; --ok:#6FD227; --ok-soft:#11301B; --warn:#F0B44A; --warn-soft:#33270F; --danger:#FF6B63;
+  --s2:#A4E800; --shadow:0 0 0 1px #1C2B3C; --hero-top:#0B4C9A; --hero:linear-gradient(180deg,#0B4C9A 0%,#1366CF 70%,#1884FA 115%); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0E1714; --surface:#15211D; --sunk:#111C18; --fg:#EDEBE3; --muted:#9CAEA6; --line:#25362F;
-  --brand:#0B4635; --brand-deep:#08362A; --brand-fg:#FAF9F5;
-  --accent:#5CC29C; --accent-fg:#0B1F18; --accent-soft:#173329;
-  --cta:#F6D878; --cta-fg:#0B4635; --cream:#2E2A17; --cream-fg:#F6D878;
-  --ok:#5CC29C; --ok-soft:#173329; --warn:#F0C15A; --warn-soft:#2E2A17; --danger:#FF7A70; --s2:#F6D878; color-scheme:dark}
+  --bg:#07111C; --surface:#0E1B2A; --sunk:#0A1522; --fg:#E7F0F9; --muted:#9AA6B3; --line:#1C2B3C;
+  --brand-deep:#0B4C9A; --accent:#3BCBFF; --accent-fg:#04223D; --accent-soft:#0F2A44; --ink:#3BCBFF;
+  --cream:#0F2A44; --cream-fg:#BDE9FF; --ok:#6FD227; --ok-soft:#11301B; --warn:#F0B44A; --warn-soft:#33270F; --danger:#FF6B63;
+  --s2:#A4E800; --shadow:0 0 0 1px #1C2B3C; --hero-top:#0B4C9A; --hero:linear-gradient(180deg,#0B4C9A 0%,#1366CF 70%,#1884FA 115%); color-scheme:dark}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--fg)}
 body{font-family:var(--body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
@@ -216,10 +216,79 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
   .addrm{grid-template-columns:1fr 84px}
   .addrm .btn{grid-column:1/-1}
 }
+
+/* ===== Visual skin ===== */
+body::before{background:var(--hero-top)}
+.top{background:var(--hero-top);border-bottom:0}
+.brand{font-size:24px;letter-spacing:.03em}
+.sync{opacity:.9}
+.dot.on{background:var(--lime)}
+.wrap{padding-block:0 calc(110px + env(safe-area-inset-bottom,0px))}
+.hero{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)));padding:18px max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));background:var(--hero);color:#fff;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(164,232,0,.35),rgba(164,232,0,0) 70%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .eyebrow{color:rgba(255,255,255,.85)}
+.hero h1{font-size:36px;line-height:1.02;color:#fff}
+.hero p{margin:0;color:rgba(255,255,255,.9);max-width:52ch}
+.hero .stats{display:flex;gap:8px;flex-wrap:wrap}
+.hero .stat{background:rgba(255,255,255,.16);border-radius:14px;padding:8px 12px;min-width:88px}
+.hero .stat b{display:block;font-family:var(--display);font-size:24px;line-height:1.05;font-variant-numeric:tabular-nums}
+.hero .stat span{font-size:12px;opacity:.9}
+.hero .week{background:rgba(255,255,255,.14);border:0;box-shadow:none;border-radius:20px}
+.hero .week .eyebrow{color:#fff}
+.hero .week .x,.hero .week .btn.ghost{color:#fff}
+.hero .dayb span{color:rgba(255,255,255,.8)}
+.hero .dayb b{color:#fff}
+.hero .dayb.today{border-color:rgba(255,255,255,.45)}
+.hero .dayb.sel{background:#fff;border-color:#fff}
+.hero .dayb.sel span{color:var(--gray)}
+.hero .dayb.sel b{color:#1884FA}
+.hero .dayb i.on,.hero .dayb.sel i.on{background:var(--lime)}
+.hero .seg{background:rgba(255,255,255,.16);border:0}
+.hero .seg button{color:#fff}
+.hero .seg button[aria-selected="true"]{background:#fff;color:#1884FA}
+#app>.stack{gap:16px}
+.card,.blk,.item,.sum div,.ex{border-color:transparent;box-shadow:var(--shadow)}
+.card{border-radius:20px;padding:16px}
+.blk{border-radius:20px}
+.blk>header{background:var(--accent-soft);border-bottom:0}
+.blk>header .lbl{color:var(--ink)}
+.ex{background:var(--surface);border-radius:16px}
+.blk .ex{box-shadow:none;border:1px solid var(--line)}
+.item{border-radius:18px;padding:12px 14px}
+.item .date b{color:var(--ink)}
+.sum div{border-radius:16px}
+.sum b{color:var(--ink)}
+.btn{border-radius:999px;font-weight:600}
+.btn.pri{background:linear-gradient(135deg,var(--green),var(--cta2));border-color:transparent;color:var(--cta-fg);box-shadow:0 6px 16px rgba(75,192,34,.28)}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:#fff}
+.import .btn{min-height:56px;font-size:16px}
+.chip{border-radius:999px}
+.chip.acc{background:var(--accent-soft);color:var(--ink)}
+.chip.pr{background:var(--lime);color:#0F1E2E}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.set{border-radius:14px;background:var(--sunk)}
+.set.done{background:var(--ok-soft)}
+.set.done .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+.calc .kg{color:var(--ink)}
+.banner{background:var(--cream);color:var(--cream-fg);border-radius:16px}
+.needrm{background:var(--cream);color:var(--cream-fg)}
+.wod{background:var(--cream);color:var(--cream-fg)}
+.bar-row .tr i{background:linear-gradient(90deg,var(--cta2),var(--lime))}
+.rpace b,.bm-pr b{color:var(--ink)}
+.status{background:var(--accent-soft)}
+.spin{border-color:var(--brand);border-right-color:transparent}
+input[type=text],input[type=number],input[type=date],input:not([type]),select,textarea{border-radius:10px}
+.tabs{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border:0;border-radius:24px;background:rgba(14,27,42,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 32px rgba(15,30,46,.28);max-width:560px;margin:0 auto}
+.tabs .in{gap:2px}
+.tabs a{color:rgba(231,240,249,.72);border-radius:18px;padding:7px 2px 8px}
+.tabs a[aria-current="page"]{color:#0F1E2E;background:linear-gradient(135deg,var(--sky),var(--lime));box-shadow:none}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));border-radius:14px}
+.legend i{border-radius:3px}
 </style>
 
 <header class="top"><div class="in">
-  <div class="brand"><svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><rect x="0" y="8" width="28" height="2" rx="1" fill="currentColor" opacity=".55"/><rect x="3" y="1" width="4" height="16" rx="1" fill="#F6D878"/><rect x="8" y="3" width="3" height="12" rx="1" fill="#FBF1C7"/><rect x="21" y="1" width="4" height="16" rx="1" fill="#F6D878"/><rect x="17" y="3" width="3" height="12" rx="1" fill="#FBF1C7"/></svg>SaloskingAPP</div>
+  <div class="brand"><svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true"><rect x="0" y="8" width="28" height="2" rx="1" fill="currentColor" opacity=".55"/><rect x="3" y="1" width="4" height="16" rx="1" fill="#A4E800"/><rect x="8" y="3" width="3" height="12" rx="1" fill="#3BCBFF"/><rect x="21" y="1" width="4" height="16" rx="1" fill="#A4E800"/><rect x="17" y="3" width="3" height="12" rx="1" fill="#3BCBFF"/></svg>SaloskingAPP</div>
   <div class="sync" id="sync"><span class="dot"></span><span>Conectando…</span></div>
 </div></header>
 
@@ -555,7 +624,7 @@ function benchCard(def){const open=S.ui.bmOpen===def.key;const pr=benchPR(def);c
    </div>`:""}</div>`}
 function viewBench(){const defs=benchDefs();const groups={};for(const d of defs)(groups[d.group]=groups[d.group]||[]).push(d);
   const nb=S.ui.nbm||{};
-  return `<p class="muted" style="margin:0">Los WOD de referencia de CrossFit. Registra tu tiempo o tus rondas y ve cómo mejoras.</p>
+  return `
    ${Object.entries(groups).map(([g,arr])=>`<div class="stack"><div class="eyebrow">${esc({Girls:"The Girls",Hero:"Hero WODs",Benchmark:"Otros benchmarks",Propios:"Tus benchmarks"}[g]||g)}</div>${arr.map(benchCard).join("")}</div>`).join("")}
    <details class="card" ${nb.open?"open":""}><summary>Agregar un benchmark propio</summary>
      <div class="stack" style="margin-top:10px"><input id="nbm-name" placeholder="Nombre (ej. Hyrox simulación, 5 km)"><select id="nbm-type">${Object.entries(BTYPE).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select><textarea id="nbm-wod" rows="3" placeholder="Descripción del WOD"></textarea><div><button class="btn pri" data-act="bm-add-def">Agregar</button></div></div></details>`}
@@ -608,7 +677,7 @@ function viewRun(){
     </div>
     <input id="rf-note" placeholder="Nota: series (6×800 m), terreno, sensaciones…" value="${esc(f.note||"")}">
     <div class="row"><span class="rpace" id="rf-pace">Ritmo: <b>${esc(fmtPace(pace))}</b></span><button class="btn pri" data-act="run-save" style="margin-left:auto">Guardar carrera</button></div></div>`;
-  return `<div class="stack"><div><h1>Running</h1><p class="muted" style="margin:4px 0 0">Anota cada salida y mira cómo crecen tus kilómetros y baja tu ritmo.</p></div>
+  return `<div class="stack">${hero("Resistencia","Running","Anota cada salida y mira cómo crecen tus kilómetros y baja tu ritmo.",`<div class="stats"><div class="stat"><b>${fmt(Math.round(st.acute*10)/10)}</b><span>km en 7 días</span></div><div class="stat"><b>${list.length}</b><span>carreras</span></div>${pbs["5k"]?`<div class="stat"><b>${esc(fmtDur(pbs["5k"].t))}</b><span>mejor 5 km</span></div>`:""}</div>`)}
    ${form}
    <div class="card stack"><div class="row"><div class="eyebrow" style="flex:1">Kilómetros por semana</div>${acwrChip}</div>
      <div class="sum" style="grid-template-columns:repeat(3,1fr)"><div><b>${fmt(Math.round(st.acute*10)/10)}</b><span>km últimos 7 días</span></div><div><b>${fmt(Math.round(st.chronic*10)/10)}</b><span>promedio semanal (28 días)</span></div><div><b>${easyPct==null?"—":easyPct+"%"}</b><span>suave (28 días)</span></div></div>
@@ -738,13 +807,15 @@ function importPanel(compact){
    ${!imgOK&&sample===false?`<div class="banner"><b>¿Tienes una captura?</b><span>En el iPhone ábrela en Fotos, mantén presionado el texto (Texto en vivo), toca Seleccionar todo y Copiar. Luego toca Pegar texto aquí: la app arma los bloques, series, % y EMOM sola, sin internet.</span></div>`:""}
    ${paste}</div>`}
 
+const hero=(eb,title,sub,extra)=>`<section class="hero">${eb?`<div class="eyebrow">${eb}</div>`:""}<h1>${title}</h1>${sub?`<p>${sub}</p>`:""}${extra||""}</section>`;
+function hoyTitle(){const d=dayName(S.ui.day);return d==="hoy"?"¿Qué toca hoy?":d==="mañana"?"Lo de mañana":d==="ayer"?"Lo de ayer":"Entreno del "+new Date(S.ui.day+"T12:00").toLocaleDateString("es",{weekday:"long",day:"numeric"})}
 function viewHoy(){
   let s=S.openId&&S.sessions[S.openId];if(s&&!S.demo&&s.date!==S.ui.day)s=null;
   const list=sortedSessions().filter(x=>x.date===S.ui.day&&!x.demo);
   if(!s){if(list.length===1&&!S.ui.stay)s=list[0];}
-  if(!s)return `<div class="stack">${weekStrip()}${list.length?`<div class="stack"><div class="eyebrow">Entrenos del ${esc(dlong(S.ui.day))}</div><div class="list">${list.map(itemHTML).join("")}</div></div><div class="eyebrow">Agregar otro</div>`:""}${importPanel(!!list.length)}</div>`;
+  if(!s)return `<div class="stack">${hero(esc(dlong(S.ui.day)),esc(hoyTitle()),"",weekStrip())}${list.length?`<div class="stack"><div class="eyebrow">Entrenos del ${esc(dlong(S.ui.day))}</div><div class="list">${list.map(itemHTML).join("")}</div></div><div class="eyebrow">Agregar otro</div>`:""}${importPanel(true)}</div>`;
   S.openId=s.id;
-  return `<div class="stack">${S.demo?"":weekStrip()}${S.demo?`<div class="banner"><b>Esto es un ejemplo hecho con tu captura.</b><span>Los RM de ejemplo (70, 95 y 62,5 kg) no son tuyos. Carga tu propio entreno o usa este y anota tus RM.</span><div class="row"><button class="btn sm pri" data-act="use-demo" data-id="${esc(s.id)}">Usar este entreno</button><button class="btn sm" data-act="clear-demo">Empezar vacío</button></div></div>`:""}
+  return `<div class="stack">${hero(esc(dlong(S.ui.day)),esc(S.demo?"Así se ve tu entreno":hoyTitle()),"",S.demo?"":weekStrip())}${S.demo?`<div class="banner"><b>Esto es un ejemplo hecho con tu captura.</b><span>Los RM de ejemplo (70, 95 y 62,5 kg) no son tuyos. Carga tu propio entreno o usa este y anota tus RM.</span><div class="row"><button class="btn sm pri" data-act="use-demo" data-id="${esc(s.id)}">Usar este entreno</button><button class="btn sm" data-act="clear-demo">Empezar vacío</button></div></div>`:""}
    ${S.demo?"":`<div class="row" style="justify-content:space-between"><button class="btn ghost sm" data-act="close">${list.length>1?"‹ Entrenos del día":"+ Agregar otro entreno este día"}</button>${imgOK?`<button class="btn sm" data-act="shot">${ICON.cam}Otra captura</button>`:""}</div>`}
    ${sessHTML(s)}</div>`}
 
@@ -813,17 +884,18 @@ function itemHTML(s){const st=sessStats(s);const d=new Date((s.date||todayISO())
    <span class="small muted num" style="text-align:right">${st.done}/${st.sets} series<br>${st.reps} reps</span></button>`}
 function viewHist(){
   const list=sortedSessions().filter(s=>!s.demo);
-  if(!list.length)return `<div class="stack"><h1>Historial</h1><div class="card empty">Aquí aparecerá cada entreno que cargues, con las series y repeticiones que marques como hechas.<div style="margin-top:12px"><a class="btn pri" href="#hoy">Cargar el de hoy</a></div></div>${backupCard()}</div>`;
+  if(!list.length)return `<div class="stack">${hero("Tu registro","Historial","Cada entreno que cargues queda aquí.")}<div class="card empty">Aquí aparecerá cada entreno que cargues, con las series y repeticiones que marques como hechas.<div style="margin-top:12px"><a class="btn pri" href="#hoy">Cargar el de hoy</a></div></div>${backupCard()}</div>`;
   const groups={};for(const s of list){const k=(s.date||"").slice(0,7);(groups[k]=groups[k]||[]).push(s)}
-  return `<div class="stack"><h1>Historial</h1>${Object.entries(groups).map(([k,arr])=>{const d=new Date(k+"-15T12:00");return `<div class="stack"><div class="eyebrow">${esc(d.toLocaleDateString("es",{month:"long",year:"numeric"}))} · ${arr.length} entrenos</div><div class="list">${arr.map(itemHTML).join("")}</div></div>`}).join("")}${backupCard()}</div>`}
+  const tot=list.reduce((a,x)=>{const t=sessStats(x);a.d+=t.done;a.r+=t.reps;return a},{d:0,r:0});
+  return `<div class="stack">${hero("Tu registro","Historial","",`<div class="stats"><div class="stat"><b>${list.length}</b><span>entrenos</span></div><div class="stat"><b>${tot.d}</b><span>series hechas</span></div><div class="stat"><b>${tot.r}</b><span>reps hechas</span></div></div>`)}${Object.entries(groups).map(([k,arr])=>{const d=new Date(k+"-15T12:00");return `<div class="stack"><div class="eyebrow">${esc(d.toLocaleDateString("es",{month:"long",year:"numeric"}))} · ${arr.length} entrenos</div><div class="list">${arr.map(itemHTML).join("")}</div></div>`}).join("")}${backupCard()}</div>`}
 
 function viewRM(){
   const list=Object.values(S.rms).sort((a,b)=>a.name.localeCompare(b.name));
   const e=S.ui.est||{};const ev=est1RM(num(e.w),num(e.r));
   const seg=S.ui.rmSeg==="bm"?"bm":"rm";
-  const head=`<div><h1>${seg==="bm"?"Benchmarks":"Mis RM"}</h1></div><div class="seg" role="tablist"><button role="tab" aria-selected="${seg==="rm"}" data-act="seg" data-v="rm">RM</button><button role="tab" aria-selected="${seg==="bm"}" data-act="seg" data-v="bm">Benchmarks CrossFit</button></div>`;
+  const head=hero("Fuerza",seg==="bm"?"Benchmarks":"Mis RM",seg==="bm"?"Los WOD de referencia de CrossFit y tus marcas.":"Tu 1RM por ejercicio. Cada % del entreno se calcula desde aquí.",`<div class="seg" role="tablist"><button role="tab" aria-selected="${seg==="rm"}" data-act="seg" data-v="rm">RM</button><button role="tab" aria-selected="${seg==="bm"}" data-act="seg" data-v="bm">Benchmarks CrossFit</button></div>`);
   if(seg==="bm")return `<div class="stack">${head}${viewBench()}</div>`;
-  return `<div class="stack">${head}<p class="muted" style="margin:0">Tu 1RM por ejercicio. Cada % del entreno se calcula desde aquí.</p>
+  return `<div class="stack">${head}
    ${S.demo?`<div class="banner">Estos RM son de ejemplo y desaparecen cuando anotes el primero tuyo.</div>`:""}
    <div class="card stack"><div class="eyebrow">Nuevo RM</div>
      <div class="addrm"><label>Ejercicio<input id="nrm-name" placeholder="Back squat" value="${esc(S.ui.nrmName||"")}"></label><label>1RM (kg)<input id="nrm-kg" type="number" inputmode="decimal" step="0.5" value="${esc(S.ui.nrmKg||"")}"></label><button class="btn pri" data-act="add-rm">Guardar</button></div>
@@ -876,12 +948,12 @@ function viewProg(){
   const pat={};let nS=0,repsTot=0;
   for(const s of Object.values(S.sessions)){if(s.demo||(s.date||"")<sinceISO)continue;nS++;for(const b of s.blocks)for(const ex of b.exercises)for(const st of ex.sets){if(!st.done)continue;const r=doneReps(st);repsTot+=r;pat[ex.pattern]=(pat[ex.pattern]||0)+(st.sets||1)}}
   const patArr=Object.entries(pat).sort((a,b)=>b[1]-a[1]);const pmax=Math.max(1,...patArr.map(p=>p[1]));
-  if(!opts.length&&!nS)return `<div class="stack"><h1>Progreso</h1>${hrvCard()}<div class="card empty">Cuando marques series como hechas y actualices tus RM, aquí verás cómo suben tus cargas y qué patrones de movimiento entrenas más.</div></div>`;
+  if(!opts.length&&!nS)return `<div class="stack">${hero("Progreso","Tu progreso","Recuperación, cargas y patrones de movimiento.")}${hrvCard()}<div class="card empty">Cuando marques series como hechas y actualices tus RM, aquí verás cómo suben tus cargas y qué patrones de movimiento entrenas más.</div></div>`;
   const withData=opts.find(o=>hist[o.k]&&hist[o.k].rows.some(r=>r.best));const sel=S.ui.prog&&keys.has(S.ui.prog)?S.ui.prog:(withData||opts[0]||{}).k;
   const h=hist[sel];const rm=S.rms[sel];
   const sRM={c:"var(--accent)",step:true,pts:(rm&&rm.history||[]).map(x=>({t:new Date(x.date+"T12:00").getTime(),v:x.kg}))};
   const sBest={c:"var(--s2)",pts:(h?h.rows:[]).filter(r=>r.best).map(r=>({t:new Date(r.date+"T12:00").getTime(),v:r.best}))};
-  return `<div class="stack"><h1>Progreso</h1>${hrvCard()}
+  return `<div class="stack">${hero("Progreso","Tu progreso","Recuperación, cargas y patrones de movimiento.")}${hrvCard()}
    <div class="card stack"><div class="eyebrow">Últimos 28 días</div><div class="sum" style="grid-template-columns:repeat(2,1fr)"><div><b>${nS}</b><span>entrenos</span></div><div><b>${repsTot}</b><span>reps hechas</span></div></div>
     ${patArr.length?`<div class="eyebrow" style="margin-top:4px">Series hechas por patrón de movimiento</div><div class="bars">${patArr.map(([k,v])=>`<div class="bar-row"><span>${esc(PATTERNS[k]||k)}</span><span class="tr"><i style="width:${v/pmax*100}%"></i></span><b>${v}</b></div>`).join("")}</div>`:`<p class="small muted" style="margin:0">Marca series como hechas para ver el balance de patrones.</p>`}</div>
    ${opts.length?`<div class="card stack"><div class="row"><label for="prog-sel" class="eyebrow">Ejercicio</label><select id="prog-sel" data-g="prog" style="flex:1">${opts.map(o=>`<option value="${esc(o.k)}"${o.k===sel?" selected":""}>${esc(o.name)}</option>`).join("")}</select></div>

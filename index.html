@@ -219,6 +219,9 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .diag{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .diag div{background:var(--sunk);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}
 .diag span{font-size:12px;color:var(--muted)}
+.ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.ladder i{height:10px;border-radius:5px;background:var(--sunk);border:1px solid var(--line)}.ladder i.on{background:var(--ok);border-color:var(--ok)}.ladder i.cur{background:var(--accent);border-color:var(--accent)}
+.ladder-l{display:flex;justify-content:space-between;margin-top:-6px}
+.pu-grid label small{font-size:11px;font-weight:500}
 .wsel{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .wsel .opt{background:rgba(255,255,255,.16);border-color:transparent;color:#fff;flex:none}
 .wsel .opt.on{background:#fff;color:#1884FA}
@@ -391,7 +394,7 @@ function guessKind(label){const n=norm(label);
   return "otro"}
 
 /* ---------- state ---------- */
-const S={rms:{},sessions:{},bench:{},runs:{},hrv:null,plans:{},settings:{kind:"settings",round:1,bar:20},demo:false,openId:null,cloud:false,ui:{day:todayISO()}};
+const S={rms:{},sessions:{},bench:{},runs:{},hrv:null,plans:{},pu:null,settings:{kind:"settings",round:1,bar:20},demo:false,openId:null,cloud:false,ui:{day:todayISO()}};
 const rmOf=ex=>S.rms[ex.rm]||null;
 const repsNum=set=>{const n=parseInt(set.reps,10);return isFinite(n)&&/^\s*\d+\s*$/.test(String(set.reps))?n:null};
 function loadOf(set,ex){if(set.realKg!=null)return set.realKg;if(set.pct!=null){const rm=rmOf(ex);if(rm&&rm.kg)return roundTo(rm.kg*set.pct/100,S.settings.round);return null}return set.kg??null}
@@ -478,8 +481,8 @@ function parseText(txt,title){
 /* ---------- persistence: Claude cloud store (private per person) + local cache ---------- */
 const LKEY="cuaderno-rm-v1";
 let col=null;const pending=new Set(),timers={},chains={};
-function saveLocal(){try{const real=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>!v.demo));localStorage.setItem(LKEY,JSON.stringify({rms:real(S.rms),sessions:real(S.sessions),settings:S.settings,bench:S.bench,runs:S.runs,hrv:S.hrv,plans:S.plans}))}catch(e){}}
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LKEY)||"null");if(j){S.rms=j.rms||{};S.sessions=j.sessions||{};S.bench=j.bench||{};S.runs=j.runs||{};S.hrv=j.hrv||null;S.plans=j.plans||{};if(j.settings)S.settings=Object.assign(S.settings,j.settings)}}catch(e){}}
+function saveLocal(){try{const real=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>!v.demo));localStorage.setItem(LKEY,JSON.stringify({rms:real(S.rms),sessions:real(S.sessions),settings:S.settings,bench:S.bench,runs:S.runs,hrv:S.hrv,plans:S.plans,pu:S.pu}))}catch(e){}}
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LKEY)||"null");if(j){S.rms=j.rms||{};S.sessions=j.sessions||{};S.bench=j.bench||{};S.runs=j.runs||{};S.hrv=j.hrv||null;S.plans=j.plans||{};S.pu=j.pu||null;if(j.settings)S.settings=Object.assign(S.settings,j.settings)}}catch(e){}}
 function persist(docId,obj,delay=600){
   if(S.demo&&!docId.startsWith("bm_")&&!docId.startsWith("r_")&&docId!=="hrv")return;saveLocal();if(!col)return;
   pending.add(docId);clearTimeout(timers[docId]);
@@ -509,11 +512,11 @@ async function initCloud(){
   let first=true;const tm=setTimeout(()=>setSync("off"),10000);
   col.onSnapshot(snap=>{
     if(!snap.metadata.fromCache){clearTimeout(tm);setSync("cloud")}
-    const rms={},sessions={},bench={},runs={},plans={};let hrv=null;let settings=null;
-    for(const d of snap.docs){const raw=d.data();if(!raw)continue;const v=JSON.parse(JSON.stringify(raw));if(v.kind==="plan"&&v.id)plans[v.id]=v;else if(v.kind==="hrv")hrv=v;else if(v.kind==="run"&&v.id)runs[v.id]=v;else if(v.kind==="rm"&&v.key)rms[v.key]=v;else if(v.kind==="session"&&v.id)sessions[v.id]=v;else if(v.kind==="bench"&&v.key)bench[v.key]=v;else if(v.kind==="settings")settings=v}
+    const rms={},sessions={},bench={},runs={},plans={};let hrv=null,pu=null;let settings=null;
+    for(const d of snap.docs){const raw=d.data();if(!raw)continue;const v=JSON.parse(JSON.stringify(raw));if(v.kind==="plan"&&v.id)plans[v.id]=v;else if(v.kind==="pullup")pu=v;else if(v.kind==="hrv")hrv=v;else if(v.kind==="run"&&v.id)runs[v.id]=v;else if(v.kind==="rm"&&v.key)rms[v.key]=v;else if(v.kind==="session"&&v.id)sessions[v.id]=v;else if(v.kind==="bench"&&v.key)bench[v.key]=v;else if(v.kind==="settings")settings=v}
     if(first&&!snap.metadata.fromCache){first=false;
-      if(snap.empty&&!S.demo&&(Object.keys(S.rms).length||Object.keys(S.sessions).length||Object.keys(S.bench).length||Object.keys(S.runs).length||S.hrv||Object.keys(S.plans).length)){
-        for(const r of Object.values(S.runs))saveRun(r);if(S.hrv)persist("hrv",S.hrv,0);for(const pl of Object.values(S.plans))persist("p_"+pl.id,pl,0);
+      if(snap.empty&&!S.demo&&(Object.keys(S.rms).length||Object.keys(S.sessions).length||Object.keys(S.bench).length||Object.keys(S.runs).length||S.hrv||S.pu||Object.keys(S.plans).length)){
+        for(const r of Object.values(S.runs))saveRun(r);if(S.hrv)persist("hrv",S.hrv,0);if(S.pu)persist("pullup",S.pu,0);for(const pl of Object.values(S.plans))persist("p_"+pl.id,pl,0);
         for(const b of Object.values(S.bench))saveBench(b);for(const r of Object.values(S.rms))saveRM(r);for(const s of Object.values(S.sessions))persist(s.id,s,0);saveSettings();return}}
     if(snap.empty)return;
     // keep local versions of docs with writes still in flight
@@ -521,12 +524,12 @@ async function initCloud(){
     for(const k of Object.keys(S.sessions))if(pending.has(k))sessions[k]=S.sessions[k];
     for(const k of Object.keys(S.bench))if(pending.has("bm_"+k))bench[k]=S.bench[k];
     for(const k of Object.keys(S.runs))if(pending.has("r_"+k))runs[k]=S.runs[k];
-    if(pending.has("hrv"))hrv=S.hrv;
+    if(pending.has("hrv"))hrv=S.hrv;if(pending.has("pullup"))pu=S.pu;
     for(const k of Object.keys(S.plans))if(pending.has("p_"+k))plans[k]=S.plans[k];
-    const before=JSON.stringify([S.rms,S.sessions,S.settings,S.bench,S.runs,S.hrv,S.plans]);
+    const before=JSON.stringify([S.rms,S.sessions,S.settings,S.bench,S.runs,S.hrv,S.plans,S.pu]);
     if(S.demo){S.demo=false;S.openId=null}
-    S.rms=rms;S.sessions=sessions;S.bench=bench;S.runs=runs;S.hrv=hrv;S.plans=plans;if(settings&&!pending.has("settings"))S.settings=Object.assign({kind:"settings",round:1,bar:20},settings);
-    if(JSON.stringify([S.rms,S.sessions,S.settings,S.bench,S.runs,S.hrv,S.plans])!==before){saveLocal();softRender()}
+    S.rms=rms;S.sessions=sessions;S.bench=bench;S.runs=runs;S.hrv=hrv;S.plans=plans;S.pu=pu;if(settings&&!pending.has("settings"))S.settings=Object.assign({kind:"settings",round:1,bar:20},settings);
+    if(JSON.stringify([S.rms,S.sessions,S.settings,S.bench,S.runs,S.hrv,S.plans,S.pu])!==before){saveLocal();softRender()}
   },e=>{clearTimeout(tm);setSync("off")});
 }
 
@@ -797,14 +800,14 @@ function backupCard(){if(!STANDALONE)return "";
    <div class="row"><button class="btn pri" data-act="bk-export">Exportar respaldo</button><button class="btn" data-act="bk-import">Importar respaldo</button></div>
    ${S.ui.bkConfirm?`<div class="banner"><b>¿Reemplazar tus datos con este respaldo?</b><span>Respaldo del ${esc(dshort(S.ui.bkConfirm.date))}: ${S.ui.bkConfirm.counts}. Lo que tienes ahora en el teléfono se reemplaza.</span><div class="row"><button class="btn sm pri" data-act="bk-yes">Reemplazar</button><button class="btn sm" data-act="bk-no">Cancelar</button></div></div>`:""}</div>`}
 async function exportBackup(){
-  const data={app:"SaloskingAPP",version:1,date:todayISO(),rms:S.rms,sessions:Object.fromEntries(Object.entries(S.sessions).filter(([k,v])=>!v.demo)),bench:S.bench,runs:S.runs,hrv:S.hrv,settings:S.settings};
+  const data={app:"SaloskingAPP",version:1,date:todayISO(),rms:S.rms,sessions:Object.fromEntries(Object.entries(S.sessions).filter(([k,v])=>!v.demo)),bench:S.bench,runs:S.runs,hrv:S.hrv,plans:S.plans,pu:S.pu,settings:S.settings};
   const name="saloskingapp-respaldo-"+todayISO()+".json";const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
   try{const file=new File([blob],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});toast("Respaldo listo.");return}}catch(e){if(e&&e.name==="AbortError")return}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast("Respaldo descargado: "+name)}
 function readBackup(file){const fr=new FileReader();fr.onload=()=>{try{const j=JSON.parse(fr.result);if(!j||j.app!=="SaloskingAPP")throw 0;
     const n=o=>Object.keys(o||{}).length;S.ui.bkData=j;S.ui.bkConfirm={date:j.date||todayISO(),counts:`${n(j.sessions)} entrenos, ${n(j.rms)} RM, ${n(j.runs)} carreras, ${(j.hrv&&j.hrv.entries||[]).length} mediciones de VFC`};render()}
   catch(e){toast("Ese archivo no es un respaldo de SaloskingAPP.")}};fr.readAsText(file)}
-function applyBackup(){const j=S.ui.bkData;if(!j)return;S.demo=false;S.rms=j.rms||{};S.sessions=j.sessions||{};S.bench=j.bench||{};S.runs=j.runs||{};S.hrv=j.hrv||null;S.plans=j.plans||{};if(j.settings)S.settings=Object.assign({kind:"settings",round:1,bar:20},j.settings);
+function applyBackup(){const j=S.ui.bkData;if(!j)return;S.demo=false;S.rms=j.rms||{};S.sessions=j.sessions||{};S.bench=j.bench||{};S.runs=j.runs||{};S.hrv=j.hrv||null;S.plans=j.plans||{};S.pu=j.pu||null;if(j.settings)S.settings=Object.assign({kind:"settings",round:1,bar:20},j.settings);
   S.openId=null;S.ui.bkData=null;S.ui.bkConfirm=null;saveLocal();render();toast("Respaldo importado.")}
 
 /* ---------- Coach virtual ----------
@@ -1095,12 +1098,13 @@ function chipsHTML(id,opts,val){return `<div class="chips-sel" data-q="${id}">${
 function coachDefaults(){const st=runStats();const pb=runPBs()["5k"];const mon=addDays(weekStart(todayISO()),7);
   return{goal:"hibrido",level:"int",n:4,days:[0,1,3,4],doubles:[],mins:60,weeks:8,split:"auto",prio:"no",sex:"m",bw:"",km:Math.round(st.chronic)||15,t5k:pb?Math.round(pb.t):null,dist:"10k",withStrength:true,cat:"open",start:mon,race:false}}
 function viewCoach(){
+  if(S.ui.cseg==="pu")return viewPullup();
   const plan=S.ui.planId&&S.plans[S.ui.planId]||Object.values(S.plans).sort((a,b)=>b.createdAt-a.createdAt)[0];
   if(plan&&!S.ui.newPlan)return viewPlan(plan);
   const a=S.ui.q=S.ui.q||coachDefaults();const diag=strengthDiag(a);
   const needRun=["running","hyrox","hibrido","condicion"].includes(a.goal),needStr=a.goal!=="running"||a.withStrength;a.doubles=(a.doubles||[]).filter(d=>a.days.includes(d));
   const DOW=["Lu","Ma","Mi","Ju","Vi","Sá","Do"];
-  return `<div class="stack">${hero("Coach virtual","Arma tu plan","Responde unas preguntas y el coach crea tu plan, lo carga en el calendario y cuida tu volumen semanal.")}
+  return `<div class="stack">${hero("Coach virtual","Arma tu plan","Responde unas preguntas y el coach crea tu plan, lo carga en el calendario y cuida tu volumen semanal.",coachSeg())}
    <div class="card stack"><div class="qn"><span>1</span>¿Cuál es tu objetivo principal?</div>${chipsHTML("goal",GOALS,a.goal)}
     <div class="qn"><span>2</span>¿Cuánta experiencia tienes entrenando fuerza?</div>${chipsHTML("level",LEVELS,a.level)}
     <div class="qn"><span>3</span>¿Qué días puedes entrenar?</div><div class="chips-sel">${DOW.map((d,i)=>`<button type="button" class="opt day${a.days.includes(i)?" on":""}" data-act="qday" data-v="${i}" aria-pressed="${a.days.includes(i)}">${d}</button>`).join("")}</div>
@@ -1133,7 +1137,7 @@ function viewPlan(plan){
   const cf=conflicts(plan,from,to);const nRunAll=Object.values(S.sessions).filter(x=>x.planId===plan.id&&x.date>=todayISO()&&x.blocks.some(b=>b.run)).length;const nRunW=ss.filter(x=>x.blocks.some(b=>b.run)).length;const A=plan.answers;
   const groups=Object.keys(MG).filter(g=>T[g]||v[g]);const mx=Math.max(...groups.map(g=>Math.max(v[g],(T[g]||[0,0])[1])),10);
   const runKm=ss.reduce((a,s)=>a+s.blocks.reduce((x,b)=>x+(b.run?b.run.km:0),0),0);
-  return `<div class="stack">${hero("Coach virtual",esc(plan.name),`Semana ${w+1} de ${plan.weeks} · ${esc(ph.phase||"")}${ph.deload?" (volumen reducido para recuperar)":""}`,`<div class="wsel">${[...Array(plan.weeks)].map((_,i)=>`<button class="opt${i===w?" on":""}" data-act="pw" data-v="${i}">S${i+1}</button>`).join("")}</div>`)}
+  return `<div class="stack">${hero("Coach virtual",esc(plan.name),`Semana ${w+1} de ${plan.weeks} · ${esc(ph.phase||"")}${ph.deload?" (volumen reducido para recuperar)":""}`,coachSeg()+`<div class="wsel">${[...Array(plan.weeks)].map((_,i)=>`<button class="opt${i===w?" on":""}" data-act="pw" data-v="${i}">S${i+1}</button>`).join("")}</div>`)}
    <div class="card stack"><div class="row"><div class="eyebrow" style="flex:1">Series por grupo muscular</div>${runKm?`<span class="chip acc">${fmt(runKm)} km de running</span>`:""}</div>
     ${groups.length?`<div class="vol">${groups.map(g=>{const t=T[g];const val=v[g];const st=!t?"":val<t[0]?"under":val>t[1]?"over":"in";
       return `<div class="vrow ${st}"><span>${esc(MG[g])}</span><span class="vtr">${t?`<i class="band" style="left:${t[0]/mx*100}%;width:${(t[1]-t[0])/mx*100}%"></i>`:""}<i class="val" style="width:${Math.min(100,val/mx*100)}%"></i></span><b>${fmt(val)}${t?`<small>/${t[0]}–${t[1]}</small>`:""}</b></div>`}).join("")}</div>
@@ -1169,6 +1173,134 @@ function viewPlan(plan){
    </ul></details>
    <div class="row">${S.ui.delPlan?`<span class="confirm">¿Borrar el plan y sus sesiones sin empezar? <button class="btn sm danger" data-act="plan-del-yes">Borrar</button><button class="btn sm" data-act="plan-del-no">No</button></span>`:`<button class="btn" data-act="plan-new">Nuevo plan</button><button class="btn ghost sm danger" data-act="plan-del">Borrar plan</button>`}</div>
   </div>`}
+
+/* ---------- Tu primer pull up ----------
+   Evaluación → nivel 0–5 → bloques de 4 semanas (3 de progresión + 1 más liviana que termina con retest).
+   Fundamento: especificidad (Flanagan y cols. 2003: entrenar dominadas asistidas 12 semanas subió de 0,6 a 3,4 dominadas; los fondos no),
+   excéntricas (Roig y cols. 2009: más fuerza que el trabajo solo concéntrico), isometrías específicas del ángulo (Oranchuk y cols. 2019),
+   masa extra reduce las repeticiones (Vanderburgh y Edmonds 1997), frecuencia 2–3/semana (Schoenfeld y cols. 2019),
+   descansos de 2–3 min para fuerza (Schoenfeld y cols. 2016), sin necesidad de llegar al fallo (Grgic y cols. 2022). */
+const PU_LV=[
+ {n:"Base",d:"Colgarte, activar escápulas y fortalecer el remo.",goal:"Colgarte 20–30 s y hacer 5–8 scap pulls",eta:"12–16 semanas"},
+ {n:"Fuerza de base",d:"Negativas cortas, isometrías y asistencia.",goal:"Negativa de 5 s y sostenerte arriba 10 s",eta:"8–12 semanas"},
+ {n:"A un paso",d:"Negativas lentas, isometrías en 3 alturas, asistencia e intentos.",goal:"Tu primer pull up estricto",eta:"4–8 semanas"},
+ {n:"Primeras reps",d:"Singles frecuentes, escaleras y negativas.",goal:"4 pull ups seguidos",eta:"6–10 semanas"},
+ {n:"Más repeticiones",d:"Series submáximas, escaleras y grease the groove.",goal:"8 pull ups seguidos",eta:"6–10 semanas"},
+ {n:"Avanzado",d:"Lastre, volumen y variantes.",goal:"Más reps y pull ups con lastre",eta:"continuo"}];
+const PU_T=[["bw","Peso corporal","kg"],["hang","Dead hang","s"],["scap","Scap pull-ups","reps"],["fah","Isometría arriba","s"],["neg","Negativa controlada","s"],["row","Remo invertido","reps"],["pu","Pull ups estrictos","reps"]];
+function puLevel(t){const pu=+num(t.pu)||0;if(pu>=8)return 5;if(pu>=4)return 4;if(pu>=1)return 3;
+  if((num(t.hang)||0)<20||(num(t.scap)||0)<5)return 0;if((num(t.neg)||0)<5||(num(t.fah)||0)<10)return 1;return 2}
+const PUMG={tr:{p:["espalda"],s:["biceps"]},core:{p:["core"],s:[]},bi:{p:["biceps"],s:[]},none:{p:[],s:[]}};
+function puEx(name,sets,reps,note,mg,kg){const ex=mkEx(name,null,mg==="core"?"core":"traccion",[mkSet(null,sets,reps,note,kg??null)]);ex.mg=PUMG[mg||"tr"];ex.coach="pu";return ex}
+function puSession(L,X,k,blk,cfg,M,retest){const eq=cfg.eq||{};const f={15:0.7,20:1,25:1.3}[cfg.mins]||1;const dl=k===3;
+  const N=n=>Math.max(1,Math.round(n*(dl?0.6:1)*f));const lv=dl?0:Math.min(2,k)+blk;
+  const row=eq.row?"Remo invertido":"Remo con mancuerna a un brazo",rowN=eq.row?"cuerpo más horizontal cada semana · RIR 2":"RIR 2";
+  const asst=eq.band?"Pull up asistido con banda":eq.pulldown?"Jalón al pecho (polea)":"Pull up con pies apoyados";
+  const asstN=eq.band?"banda más delgada posible para esas reps":eq.pulldown?"peso que te deje 2 reps en reserva":"empuja con las piernas solo lo necesario";
+  const R2=" · descanso 2 min",R9=" · descanso 90 s";let ex;
+  if(retest){ex=(L>=3?[]:[puEx("Retest · Dead hang",1,"máx","segundos: anota el tiempo","none"),puEx("Retest · Scap pull-ups",1,"máx","brazos rectos"),puEx("Retest · Isometría arriba",1,"máx","segundos con la barbilla sobre la barra"),puEx("Retest · Negativa controlada",1,"máx","segundos de una bajada lo más lenta posible")])
+      .concat([puEx("Retest · Pull ups estrictos",1,"máx","desde brazos rectos, barbilla sobre la barra, sin balanceo"),puEx("Retest · "+row,1,"máx",eq.row?"cuerpo recto, pecho a la barra":"con una mancuerna pesada, anota peso y reps")]);
+    const b=mkBlock("Retest pull up","fuerza");b.exercises=ex;b.text="Calentamiento 5 min. Haz los tests en este orden con 3 min de descanso entre cada uno.\nLuego anota tus resultados en Coach › Tu primer pull up › Registrar retest: el coach ajusta tu nivel y las próximas semanas.";
+    return{title:"Pull up · Retest",blocks:[b]}}
+  if(L===0)ex=X==="A"?[puEx("Dead hang activo",N(3),(15+5*lv)+" s","hombros lejos de las orejas"+R9,"none"),puEx("Scap pull-ups",N(3),String(5+lv),"solo escápulas, brazos rectos"+R9),puEx(row,N(3),"8-10",rowN+R9),puEx("Hollow body hold",N(2),(20+5*lv)+" s","zona lumbar pegada al suelo","core")]
+    :[puEx("Isometría arriba (con salto)",N(3),(5+2*lv)+" s","barbilla sobre la barra; sube con un salto"+R2),puEx("Negativa corta (con salto)",N(3),"2","bajada de 3 s; bájate y repite"+R2),puEx(asst,N(3),"6-8",asstN+R9),puEx("Dead hang",1,"máx","anota tu tiempo en segundos","none")];
+  else if(L===1)ex=X==="A"?[puEx("Negativa controlada",N(4),"2","bajada de "+Math.min(8,4+lv)+" s; sube con salto o cajón"+R2),puEx("Isometría en 3 alturas",N(2),"3","arriba, codos a 90° y a 120°, "+(5+lv)+" s c/u · 30 s entre alturas"),puEx(row,N(3),"8-10",rowN+R9),puEx("Scap pull-ups",N(2),"8",R9.slice(3))]
+    :[puEx(asst,N(4),"5-6",asstN+R2),puEx("Negativa controlada",N(3),"2","bajada de 5 s, pareja"+R2),puEx(row,N(3),"10",rowN+R9),puEx("Dead hang",N(2),(25+5*lv)+" s","agarre firme","none")];
+  else if(L===2)ex=X==="A"?[puEx("Intento de pull up estricto",N(3),"1","fresco, al inicio; si no sale, haz una negativa de 8 s"+R2),puEx("Negativa lenta",N(4),"2","bajada de "+Math.min(10,6+lv)+" s; controla la parte de abajo"+R2),puEx("Isometría en 3 alturas",N(2),"3","arriba, codos a 90° y a 120°, "+(7+lv)+" s c/u · 30 s entre alturas"),puEx(row,N(3),"8",(eq.row?"pies elevados si ya es fácil · RIR 2":"RIR 2")+R9)]
+    :[puEx(asst,N(4),"4-6",asstN+R2),puEx("Negativa lenta",N(3),"1","bajada de "+Math.min(12,8+lv)+" s, lo más lento posible"+R2),puEx(row,N(3),"8",rowN+R9),puEx("Curl de bíceps",N(2),"10-12","RIR 2","bi")];
+  else if(L===3)ex=X==="A"?[puEx("Pull ups estrictos (singles)",N(6+2*Math.min(2,lv)),M>=3&&lv>=1?"1-2":"1","1 cada 60–90 s, técnica perfecta"),puEx("Negativa controlada",N(3),"2","bajada de 5 s"+R2),puEx(row,N(3),"8",rowN+R9)]
+    :[puEx("Escalera de pull ups",N(2+Math.min(2,lv)),M>=2?"3":"2","escalera "+(M>=2?"1-2-3":"1-2")+" reps; entre peldaños descansa lo que tardaste; 2 min entre escaleras"),puEx(asst,N(3),"6-8",asstN+R9),puEx("Isometría arriba",N(3),"10 s","barbilla sobre la barra"+R9)];
+  else if(L===4){const r=Math.max(2,Math.round(M*0.5))+(lv>=2?1:0)+(lv>=3?1:0);
+    ex=X==="A"?[puEx("Pull ups estrictos",N(4+Math.min(2,lv)),String(r),"~50–60% de tu máximo, RIR 2–3"+R2),puEx("Negativa con pausa",N(2),"2","bajada de 5 s con pausa de 2 s a mitad"+R2),puEx(row,N(3),"8",rowN+R9)]
+      :[puEx("Escalera de pull ups",N(2+Math.min(2,lv)),M>=6?"4":"3","escalera "+(M>=6?"1-2-3-4":"1-2-3")+" reps; 2 min entre escaleras"),puEx("Chin-up (agarre supino)",N(3),String(Math.max(2,Math.round(M*0.5))),"RIR 2"+R2),puEx("Isometría a 90°",N(2),"12 s","codos a 90°"+R9)]}
+  else{const r=Math.max(3,Math.round(M*0.6))+Math.min(2,lv);const kg=cfg.bw?Math.max(2.5,Math.round(cfg.bw*(0.05+0.025*lv)*2)/2):null;
+    ex=X==="A"?[puEx("Pull up con lastre",N(4+(lv>=1?1:0)),"3-5","lastre que te deje 1–2 reps en reserva · descanso 2–3 min","tr",kg),puEx("Remo pesado",N(3),"6-8","RIR 2"+R2),puEx("Negativa con lastre",N(2),"3","bajada de 4 s, mismo lastre o un poco más"+R2,"tr",kg)]
+      :[puEx("Pull ups estrictos",N(5),String(r),"~60% de tu máximo, RIR 2–3"+R2),puEx("Pull up agarre ancho",N(3),String(Math.max(3,Math.round(M*0.4))),"RIR 2"+R9),puEx("Isometría arriba",N(2),"20 s",R9.slice(3))]}
+  const b=mkBlock("Pull up · Sesión "+X,"fuerza");b.exercises=ex;
+  b.text=`Calentamiento 3 min: círculos de hombros, 10 scap pulls (o colgado activo) y 1 serie suave del primer ejercicio.\nDuración ~${cfg.mins||20} min. Deja 1–3 reps en reserva: no hace falta llegar al fallo.`+(dl?"\nSemana más liviana: menos series para llegar fresco al retest.":"");
+  return{title:"Pull up · Sesión "+X,blocks:[b]}}
+function buildPu(cfg,tests){const id="u"+uid();const t=tests[tests.length-1];const L=puLevel(t);const M=+num(t.pu)||0;const weeks=8;
+  const days=cfg.days.slice().sort((a,b)=>a-b);let start=weekStart(cfg.start);if(!days.some(d=>addDays(start,d)>=cfg.start))start=addDays(start,7);const out=[];
+  for(let w=0;w<weeks;w++){const k=w%4,blk=Math.floor(w/4);const n=days.length;const seq=n===2?["A","B"]:w%2?["B","A","B"]:["A","B","A"];
+    const dts=days.map(d=>addDays(start,w*7+d)).filter(dt=>dt>=cfg.start);
+    dts.forEach((dt,i)=>{const isRT=k===3&&i===dts.length-1;const X=seq[(i+(n-dts.length))%seq.length];const sl=puSession(L,X,k,blk,cfg,M,isRT);
+      const s=newSession(sl.title);s.date=dt;s.blocks=sl.blocks;s.puId=id;s.puWeek=w;s.phase=isRT?"Retest":k===3?"Semana liviana":"Progresión";s.title=sl.title;out.push(s)})}
+  return{pu:{kind:"pullup",id,start,weeks,days,mins:cfg.mins,eq:cfg.eq,bw:cfg.bw||null,level:L,max:M,tests,createdAt:Date.now()},sessions:out}}
+function puDefaults(){const p=S.pu,t=p&&p.tests&&p.tests[p.tests.length-1]||{};
+  return{bw:t.bw||"",hang:"",scap:"",fah:"",neg:"",row:"",pu:"",eq:Object.assign({band:false,pulldown:false,row:true},p&&p.eq),days:p?p.days.slice():[0,3],mins:p?p.mins:20,start:todayISO()}}
+const coachSeg=()=>`<div class="seg" role="tablist"><button role="tab" aria-selected="${S.ui.cseg!=="pu"}" data-act="cseg" data-v="plan">Plan general</button><button role="tab" aria-selected="${S.ui.cseg==="pu"}" data-act="cseg" data-v="pu">Tu primer pull up</button></div>`;
+function puLadder(L){return `<div class="ladder" aria-label="Nivel ${L} de 5">${PU_LV.map((x,i)=>`<i class="${i<L?"on":i===L?"cur":""}"></i>`).join("")}</div><div class="ladder-l small muted"><span>0 · Desde cero</span><span>5 · Avanzado</span></div>`}
+function puForm(){const f=S.ui.pf=S.ui.pf||puDefaults();const DOW=["Lu","Ma","Mi","Ju","Vi","Sá","Do"];const prev=S.pu&&S.pu.tests[S.pu.tests.length-1];
+  const inp=(k,lab,ph,help)=>`<label>${esc(lab)}<input id="pu-${k}" inputmode="decimal" value="${esc(f[k]??"")}" placeholder="${esc(ph)}">${prev&&prev[k]!=null&&prev[k]!==""?`<small class="muted">Antes: ${esc(String(prev[k]))}</small>`:""}</label>`;
+  const consec=f.days.some(d=>f.days.includes(d+1));
+  return `<div class="card stack"><div class="eyebrow">${S.pu?"Retest":"Evaluación inicial"} · 10 min</div>
+   <p class="small" style="margin:0">Calienta 5 min y haz los tests en orden, con 3 min de descanso. Si ya haces 1 pull up estricto o más, basta con el peso y el máximo de pull ups.</p>
+   <details><summary class="small">Cómo hacer cada test</summary><ul class="small">
+    <li><b>Dead hang:</b> cuélgate con brazos rectos y agarre prono al ancho de hombros. Cuenta los segundos hasta soltar.</li>
+    <li><b>Scap pull-ups:</b> colgado y con brazos rectos, baja los hombros alejándolos de las orejas y vuelve. Cuenta las reps limpias.</li>
+    <li><b>Isometría arriba:</b> sube con un salto o cajón y mantén la barbilla sobre la barra. Cuenta los segundos.</li>
+    <li><b>Negativa controlada:</b> desde arriba, baja lo más lento que puedas hasta brazos rectos. Cuenta los segundos de una bajada.</li>
+    <li><b>Remo invertido:</b> bajo una barra a la altura de la cadera (o anillas/TRX), cuerpo recto y talones en el suelo. Reps con pecho a la barra.</li>
+    <li><b>Pull ups estrictos:</b> desde brazos rectos hasta la barbilla sobre la barra, sin balanceo ni kipping. Escribe 0 si aún no sale.</li></ul></details>
+   <div class="rform pu-grid">${inp("pu","Pull ups estrictos (reps)","0")}${inp("bw","Peso corporal (kg)","70")}${inp("hang","Dead hang (s)","30")}${inp("scap","Scap pull-ups (reps)","8")}${inp("fah","Isometría arriba (s)","10")}${inp("neg","Negativa controlada (s)","5")}${inp("row","Remo invertido (reps)","10")}</div>
+   <div class="qn"><span>1</span>¿Qué tienes para entrenar? <small class="muted">(además de una barra)</small></div>
+   <div class="chips-sel">${[["band","Bandas elásticas"],["pulldown","Polea / jalón"],["row","Barra baja, anillas o TRX"]].map(([k,v])=>`<button type="button" class="opt${f.eq[k]?" on":""}" data-act="pu-eq" data-v="${k}" aria-pressed="${!!f.eq[k]}">${v}</button>`).join("")}</div>
+   <div class="qn"><span>2</span>¿Qué días? <small class="muted">(2 o 3, mejor no seguidos)</small></div>
+   <div class="chips-sel">${DOW.map((d,i)=>`<button type="button" class="opt day${f.days.includes(i)?" on":""}" data-act="pu-day" data-v="${i}" aria-pressed="${f.days.includes(i)}">${d}</button>`).join("")}</div>
+   ${consec?`<p class="small" style="margin:0;color:var(--warn)">Tienes días seguidos. Funciona, pero dejar 48 h entre sesiones ayuda a llegar más fresco.</p>`:""}
+   <div class="qn"><span>3</span>¿Cuánto tiempo por sesión?</div>${chipsHTML("pumins",{15:"15 min",20:"20 min",25:"25 min"},f.mins).replace(/data-act="q"/g,'data-act="pu-min"')}
+   <label class="ql">Inicio<input type="date" id="pu-start" value="${esc(f.start)}"></label>
+   <div class="row"><button class="btn pri" data-act="pu-make" style="flex:1;min-height:52px">${S.pu?"Guardar retest y ajustar plan":"Crear mi plan de pull up"}</button>${S.pu?`<button class="btn" data-act="pu-cancel">Volver</button>`:""}</div></div>`}
+function puWhy(){return `<details class="card"><summary>Por qué funciona (evidencia)</summary><ul class="small">
+   <li><b>Especificidad.</b> Lo que más mejora el pull up es practicar el pull up y sus versiones asistidas. En mujeres que no lograban ninguno, 12 semanas de dominadas asistidas subieron el promedio de 0,6 a 3,4, y entrenar fondos no lo mejoró (Flanagan y cols., 2003).</li>
+   <li><b>Negativas (excéntricas).</b> Puedes bajar más carga de la que puedes subir, y el entrenamiento excéntrico da más ganancia de fuerza que el solo concéntrico (Roig y cols., 2009). Por eso son la base de los niveles 1 y 2.</li>
+   <li><b>Isometrías.</b> La fuerza isométrica mejora sobre todo cerca del ángulo entrenado, por eso se sostienen 3 alturas: arriba, a 90° y más abajo (Oranchuk y cols., 2019).</li>
+   <li><b>Remo y asistencia.</b> El remo invertido y la banda o polea suman volumen de dorsales y bíceps con una carga que sí puedes mover con técnica.</li>
+   <li><b>Frecuencia y volumen.</b> 2–3 sesiones cortas por semana. Con el mismo volumen, repartirlo en más días rinde igual o mejor (Schoenfeld y cols., 2019). Descansos de 2 min en lo pesado (Schoenfeld y cols., 2016) y sin ir al fallo, que no hace falta para ganar fuerza (Grgic y cols., 2022).</li>
+   <li><b>Progresión.</b> Cada semana sube un poco el tiempo, las reps o las series. La 4.ª semana baja el volumen ~40% y termina con un retest que reubica tu nivel.</li>
+   <li><b>Peso corporal.</b> En el pull up levantas tu propio peso: añadir masa reduce las repeticiones (Vanderburgh y Edmonds, 1997). Bajar grasa también ayuda, pero no es requisito.</li>
+   <li><b>Grease the groove.</b> Series sueltas y fáciles repartidas en el día. Es una práctica de entrenadores con lógica de aprendizaje motor y alta frecuencia; no hay ensayos específicos, por eso queda como opcional para quien ya hace reps.</li></ul></details>`}
+function viewPullup(){const p=S.pu;
+  if(!p||S.ui.puNew)return `<div class="stack">${hero("Coach virtual","Tu primer pull up",p?"Registra tu retest: el coach reubica tu nivel y rehace las próximas 8 semanas.":"Una evaluación de 10 minutos te ubica en un nivel, desde cero hasta sumar repeticiones. Sesiones de 15–25 min, 2–3 veces por semana.",coachSeg())}${puForm()}${p?"":puWhy()}</div>`;
+  const L=p.level,lv=PU_LV[L],t=p.tests[p.tests.length-1],t0=p.tests[0];const wNow=Math.min(p.weeks-1,Math.max(0,Math.floor((new Date(todayISO()+"T12:00")-new Date(p.start+"T12:00"))/(7*864e5))));
+  const w=S.ui.puw!=null?Math.min(p.weeks-1,S.ui.puw):wNow;const from=addDays(p.start,w*7),to=addDays(from,6);
+  const mine=Object.values(S.sessions).filter(s=>s.puId===p.id);const ss=mine.filter(s=>s.date>=from&&s.date<=to).sort((a,b)=>a.date.localeCompare(b.date));
+  const next=mine.filter(s=>s.date>=todayISO()&&!sessStats(s).done).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const done=mine.filter(s=>sessStats(s).done).length;const M=+num(t.pu)||0;
+  const gtg=L>=3?`<div class="card stack"><div class="eyebrow">Grease the groove · opcional</div><p class="small" style="margin:0">En días sin sesión: ${L===3?"4–6 singles sueltos (1 pull up)":`4–6 series sueltas de ${Math.max(1,Math.round(M*0.4))} pull ups`} repartidos en el día, separados al menos 1 h y nunca al fallo. Si al día siguiente notas codos o espalda cargados, descansa ese día.</p></div>`:"";
+  const tests=p.tests.slice().reverse();
+  return `<div class="stack">${hero("Coach virtual","Tu primer pull up",`Nivel ${L} · ${esc(lv.n)} · semana ${w+1} de ${p.weeks}`,coachSeg()+`<div class="wsel">${[...Array(p.weeks)].map((_,i)=>`<button class="opt${i===w?" on":""}" data-act="pu-pw" data-v="${i}">S${i+1}</button>`).join("")}</div>`)}
+   <div class="card stack"><div class="row"><div class="eyebrow" style="flex:1">Tu nivel</div><span class="chip acc">${done} sesiones hechas</span></div>
+    ${puLadder(L)}
+    <p style="margin:0"><b>Nivel ${L} · ${esc(lv.n)}.</b> ${esc(lv.d)}</p>
+    <p class="small" style="margin:0"><b>Próxima meta:</b> ${esc(lv.goal)}. ${L<5?`Estimación orientativa: ${esc(lv.eta)} si entrenas constante; varía según cada persona.`:""}</p>
+    ${next?`<div class="row"><span class="small" style="flex:1">Próxima sesión: <b>${esc(next.title)}</b>, ${esc(dayName(next.date))}</span><button class="btn sm pri" data-act="open" data-id="${esc(next.id)}">Abrir</button></div>`:`<p class="small muted" style="margin:0">No quedan sesiones. Haz un retest para seguir con un bloque nuevo.</p>`}
+   </div>
+   <div class="stack"><div class="eyebrow">Sesiones de la semana ${w+1}${w%4===3?" · liviana + retest":""}</div>${ss.length?ss.map(s=>{const st=sessStats(s);const exs=s.blocks.flatMap(b=>b.exercises);
+     return `<div class="item psess" data-sid="${esc(s.id)}"><span class="date"><b>${new Date(s.date+"T12:00").getDate()}</b><span>${esc(new Date(s.date+"T12:00").toLocaleDateString("es",{weekday:"short"}).replace(".",""))}</span></span>
+      <span class="mid"><span class="t">${esc(s.title)}</span><span class="small muted">${esc(exs.map(e=>e.name.replace("Retest · ","")+" "+(e.sets[0]?(e.sets[0].sets>1?e.sets[0].sets+"×":"")+e.sets[0].reps+(/^\d+$/.test(e.sets[0].reps)&&/^bajada|escalera/.test(e.sets[0].note)?" ("+e.sets[0].note.split(/[;·,]/)[0].trim()+")":""):"")).join(" · "))}</span><span class="chips">${st.done?`<span class="chip ok">${st.done} hechas</span>`:""}</span>
+      <label class="small muted mv">Mover a <input type="date" data-act-move="1" value="${esc(s.date)}" aria-label="Mover sesión"></label></span>
+      <span class="pact"><button class="btn sm" data-act="open" data-id="${esc(s.id)}">Abrir</button></span></div>`}).join(""):`<div class="card empty">No hay sesiones esta semana.</div>`}</div>
+   ${gtg}
+   <div class="card stack"><div class="row"><div class="eyebrow" style="flex:1">Tus tests</div><button class="btn sm pri" data-act="pu-new">Registrar retest</button></div>
+    <div style="overflow-x:auto"><table class="ptab"><thead><tr><th>Fecha</th><th>Nivel</th><th>Pull ups</th><th>Negativa</th><th>Isom.</th><th>Hang</th><th>Scap</th><th>Remo</th><th>Peso</th></tr></thead><tbody>${tests.map(x=>`<tr><td>${esc(dshort(x.date))}</td><td class="k">${x.level}</td><td class="num"><b>${x.pu??0}</b></td><td class="num">${x.neg!=null&&x.neg!==""?esc(String(x.neg))+" s":"—"}</td><td class="num">${x.fah!=null&&x.fah!==""?esc(String(x.fah))+" s":"—"}</td><td class="num">${x.hang!=null&&x.hang!==""?esc(String(x.hang))+" s":"—"}</td><td class="num">${x.scap??"—"}</td><td class="num">${x.row??"—"}</td><td class="num">${x.bw?esc(String(x.bw)):"—"}</td></tr>`).join("")}</tbody></table></div>
+    ${p.tests.length>1?`<p class="small" style="margin:0">Desde tu primera evaluación: <b>${(+num(t.pu)||0)-(+num(t0.pu)||0)>=0?"+":""}${(+num(t.pu)||0)-(+num(t0.pu)||0)} pull ups</b>${num(t.neg)!=null&&num(t0.neg)!=null?`, negativa ${num(t.neg)-num(t0.neg)>=0?"+":""}${fmt(num(t.neg)-num(t0.neg))} s`:""}.</p>`:`<p class="small muted" style="margin:0">El retest va al final de las semanas 4 y 8. También puedes registrarlo antes si sientes que avanzaste.</p>`}
+   </div>
+   ${puWhy()}
+   <div class="row">${S.ui.puDel?`<span class="confirm">¿Borrar el plan de pull up y sus sesiones sin empezar? <button class="btn sm danger" data-act="pu-del-yes">Borrar</button><button class="btn sm" data-act="pu-del-no">No</button></span>`:`<button class="btn ghost sm danger" data-act="pu-del">Borrar plan de pull up</button>`}</div>
+  </div>`}
+function puMake(){const f=S.ui.pf;if(!f)return;const days=f.days.slice().sort((a,b)=>a-b);
+  if(days.length<2||days.length>3){toast("Elige 2 o 3 días por semana.");return}
+  const t={date:todayISO()};for(const [k] of PU_T){const v=num(f[k]);t[k]=v==null?null:Math.max(0,v)}
+  if(t.pu==null&&t.hang==null){toast("Anota al menos tus pull ups estrictos (0 si aún no sale) o tu dead hang.");return}
+  if(t.pu==null)t.pu=0;t.level=puLevel(t);if(S.demo)exitDemo();
+  const old=S.pu;let removed=0;if(old)for(const x of Object.values(S.sessions))if(x.puId===old.id&&x.date>=todayISO()&&!sessStats(x).done){delete S.sessions[x.id];removeDoc(x.id);removed++}
+  const tests=(old?old.tests:[]).filter(x=>x.date!==t.date).concat([t]);
+  const {pu,sessions}=buildPu({start:f.start||todayISO(),days,mins:+f.mins||20,eq:f.eq,bw:t.bw},tests);
+  if(old&&old.id!==pu.id)removeDoc("pullup");
+  S.pu=pu;for(const x of sessions){S.sessions[x.id]=x;saveSess(x,0)}persist("pullup",pu,0);saveLocal();
+  const up=old&&t.level>old.level;S.ui.puNew=false;S.ui.pf=null;S.ui.puw=null;render();window.scrollTo(0,0);
+  toast(`${up?"¡Subiste a nivel "+t.level+"! ":"Nivel "+t.level+" · "+PU_LV[t.level].n+". "}${sessions.length} sesiones en tu calendario${removed?" (reemplazó "+removed+" sesiones futuras)":""}.`)}
 
 // ---- Exportar running a Garmin: archivos de entrenamiento .FIT (protocolo FIT 2.0) ----
 const FIT_CRC=[0x0000,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
@@ -1423,6 +1555,7 @@ function refreshEx(s,ex){const st=sessStats(s);const sm=$("#sum-"+CSS.escape(s.i
 document.addEventListener("input",ev=>{const t=ev.target;
   if(t.id==="est-w"||t.id==="est-r"){S.ui.est={open:true,w:$("#est-w").value,r:$("#est-r").value};const v=est1RM(num(S.ui.est.w),num(S.ui.est.r));const b=$('[data-act="use-est"]');b.disabled=!v;b.textContent="Usar "+(v?fmt(roundTo(v,0.5))+" kg":"");return}
   if(t.id&&t.id.startsWith("q-")&&S.ui.q){const k=t.id.slice(2);if(k.startsWith("rm-"))(S.ui.q.rm=S.ui.q.rm||{})[k.slice(3)]=t.value;else if(k==="5k")S.ui.q.t5kRaw=t.value;else if(k==="race"||k==="ws")S.ui.q[k==="ws"?"withStrength":"race"]=t.checked;else S.ui.q[k]=t.value;return}
+  if(t.id&&t.id.startsWith("pu-")&&S.ui.pf){S.ui.pf[t.id.slice(3)]=t.value;return}
   if(t.id&&t.id.startsWith("hf-")){(S.ui.hf=S.ui.hf||{})[t.id.slice(3)]=t.value;return}
   if(t.id&&t.id.startsWith("rf-")){const f=S.ui.rf=S.ui.rf||{};f[t.id.slice(3)]=t.value;const pe=$("#rf-pace");if(pe)pe.innerHTML="Ritmo: <b>"+esc(fmtPace(paceOf({km:num(f.km),sec:parseDur(f.t)})))+"</b>";return}
   if(t.id==="nrm-name"){S.ui.nrmName=t.value;return}if(t.id==="nrm-kg"){S.ui.nrmKg=t.value;return}
@@ -1505,6 +1638,17 @@ document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]")
     case "garmin-plan":{const pl=S.plans[btn.dataset.pid];if(!pl)break;exportGarmin(Object.values(S.sessions).filter(x=>x.planId===pl.id&&x.date>=todayISO()),pl,"plan");break}
     case "garmin-week":{const pl=S.plans[btn.dataset.pid];if(!pl)break;const f=addDays(pl.start,(+btn.dataset.w)*7);exportGarmin(Object.values(S.sessions).filter(x=>!x.demo&&x.date>=f&&x.date<=addDays(f,6)),pl,"semana-"+(+btn.dataset.w+1));break}
     case "garmin-one":{const x=btn.dataset.id?S.sessions[btn.dataset.id]:s;if(!x)break;exportGarmin([x],x.planId&&S.plans[x.planId],x.date);break}
+    case "cseg":S.ui.cseg=btn.dataset.v;render();window.scrollTo(0,0);break;
+    case "pu-eq":{const f=S.ui.pf;f.eq[btn.dataset.v]=!f.eq[btn.dataset.v];render();break}
+    case "pu-day":{const f=S.ui.pf,i=+btn.dataset.v;f.days=f.days.includes(i)?f.days.filter(x=>x!==i):f.days.concat(i).sort();render();break}
+    case "pu-min":S.ui.pf.mins=+btn.dataset.v;render();break;
+    case "pu-make":puMake();break;
+    case "pu-new":S.ui.puNew=true;S.ui.pf=puDefaults();render();window.scrollTo(0,0);break;
+    case "pu-cancel":S.ui.puNew=false;S.ui.pf=null;render();break;
+    case "pu-pw":S.ui.puw=+btn.dataset.v;render();break;
+    case "pu-del":S.ui.puDel=true;render();break;
+    case "pu-del-no":S.ui.puDel=false;render();break;
+    case "pu-del-yes":{const p=S.pu;S.ui.puDel=false;if(!p)break;for(const x of Object.values(S.sessions))if(x.puId===p.id&&!sessStats(x).done){delete S.sessions[x.id];removeDoc(x.id)}S.pu=null;removeDoc("pullup");saveLocal();render();toast("Plan de pull up borrado.");break}
     case "plan-new":S.ui.newPlan=true;S.ui.q=coachDefaults();render();window.scrollTo(0,0);break;
     case "plan-cancel":S.ui.newPlan=false;render();break;
     case "pw":S.ui.pw=+btn.dataset.v;render();break;

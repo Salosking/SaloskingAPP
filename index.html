@@ -225,6 +225,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .shm-c{width:min(560px,100%);max-height:100%;overflow:auto;border-radius:22px 22px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
 .shp{border-radius:14px;min-height:120px;display:flex;align-items:center;justify-content:center;padding:10px;background-color:#1B2633;background-image:linear-gradient(45deg,#24303E 25%,transparent 25%,transparent 75%,#24303E 75%),linear-gradient(45deg,#24303E 25%,transparent 25%,transparent 75%,#24303E 75%);background-size:20px 20px;background-position:0 0,10px 10px}
 .shp.lt{background-color:#F2F5F8;background-image:linear-gradient(45deg,#E1E7EE 25%,transparent 25%,transparent 75%,#E1E7EE 75%),linear-gradient(45deg,#E1E7EE 25%,transparent 25%,transparent 75%,#E1E7EE 75%)}
+.shp.bgp{background:#0A1522}.shp.bgp img{max-height:60vh;border-radius:10px}
 .shp img{max-width:100%;max-height:52vh;-webkit-touch-callout:default}
 .resw{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:10px}.resw select{max-width:60%;font-size:16px}.rrow{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.rbox{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}.rbox input{width:96px;font-size:22px;font-family:var(--display);font-weight:700;text-align:center;padding:8px 6px;font-variant-numeric:tabular-nums}.rbox select{font-size:16px;padding:10px 8px;min-width:84px}.rplus{font-family:var(--display);font-size:24px;color:var(--muted);padding-bottom:10px}.opt.sm{padding:6px 11px;font-size:13px}
 .likert{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lk{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px;min-height:58px;color:var(--fg);font-size:11px;font-weight:600;line-height:1.15;text-align:center;-webkit-tap-highlight-color:transparent}.lk b{font-family:var(--display);font-size:20px}.lk.on{color:#fff;border-color:transparent}.lk1.on{background:#3BCBFF;color:#04223D}.lk2.on{background:#22A4FB}.lk3.on{background:#4BC022}.lk4.on{background:#1884FA}.lk5.on{background:#727272}
@@ -349,6 +350,7 @@ input[type=text],input[type=number],input[type=date],input:not([type]),select,te
 
 <input type="file" id="shot" accept="image/*" multiple hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="shbg" accept="image/*" hidden>
 <input type="file" id="bkfile" accept="application/json,.json" hidden>
 
 <script>
@@ -600,7 +602,15 @@ async function shareCanvas(s,opt){await shareFonts();const W=1080,P=72,MW=W-2*P;
     else if(o.t==="pill"){cx.save();cx.shadowColor="transparent";cx.strokeStyle=o.line;cx.lineWidth=3;cx.beginPath();cx.roundRect?cx.roundRect(o.x,o.y,o.w,o.h,24):cx.rect(o.x,o.y,o.w,o.h);cx.stroke();cx.restore();cx.font=o.font;cx.fillStyle=o.color;cx.textAlign="left";cx.fillText(o.s,o.x+18,o.y+35)}}
   return cv}
 const shareBlob=cv=>new Promise(r=>cv.toBlob(b=>r(b),"image/png"));
-async function sharePreview(s){const o=S.ui.shareImg;if(!o||o.sid!==s.id)return;const cv=await shareCanvas(s,o);const blob=await shareBlob(cv);
+async function loadBg(f){try{if(window.createImageBitmap)return await createImageBitmap(f,{imageOrientation:"from-image"})}catch(e){}
+  return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(f)})}
+async function shareBg(f){const o=S.ui.shareImg;if(!o)return;try{o.bg=await loadBg(f)}catch(e){toast("No se pudo abrir esa foto.");return}o.color="w";o.blob=null;const s=S.sessions[o.sid];render();if(s)setTimeout(()=>sharePreview(s),20)}
+function withBg(fg,o){const W=1080,H=1920;const cv=document.createElement("canvas");cv.width=W;cv.height=H;const cx=cv.getContext("2d");const bg=o.bg;
+  const bw=bg.width||bg.naturalWidth,bh=bg.height||bg.naturalHeight;const k=Math.max(W/bw,H/bh);cx.drawImage(bg,(W-bw*k)/2,(H-bh*k)/2,bw*k,bh*k);
+  const dark=o.color==="k";const g=cx.createLinearGradient(0,0,0,H);const a=dark?"255,255,255":"7,17,28";const v=o.dim??0.45;
+  g.addColorStop(0,`rgba(${a},${v*0.8})`);g.addColorStop(0.5,`rgba(${a},${v})`);g.addColorStop(1,`rgba(${a},${Math.min(0.9,v*1.25)})`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const top=150,bot=230;const sc=Math.min(1,(H-top-bot)/fg.height);const w=fg.width*sc,h=fg.height*sc;cx.drawImage(fg,(W-w)/2,top+((H-top-bot)-h)/2,w,h);return cv}
+async function sharePreview(s){const o=S.ui.shareImg;if(!o||o.sid!==s.id)return;let cv=await shareCanvas(s,o);if(o.bg)cv=withBg(cv,o);const blob=await shareBlob(cv);
   if(S.ui.shareImg!==o)return;o.blob=blob;if(o.url)URL.revokeObjectURL(o.url);o.url=URL.createObjectURL(blob);const im=$("#share-prev");if(im){im.src=o.url;im.hidden=false}const w=$("#share-wait");if(w)w.hidden=true}
 const shareName=s=>("SaloskingAPP-"+s.date+"-"+(s.title||"wod")).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w.-]+/g,"-").slice(0,60)+".png";
 async function shareDo(s,how){const o=S.ui.shareImg;if(!o||!o.blob){toast("La imagen aún se está preparando.");return}const name=shareName(s);
@@ -613,10 +623,12 @@ function shareModal(s){const o=S.ui.shareImg;if(!o||o.sid!==s.id)return "";
   return `<div class="shm" role="dialog" aria-modal="true" aria-label="Compartir como imagen"><div class="shm-c card stack">
    <div class="row"><div class="eyebrow" style="flex:1">Compartir como imagen</div><button class="x" data-act="sh-close" aria-label="Cerrar">×</button></div>
    <div class="chips-sel">${s.blocks.map((b,i)=>`<button type="button" class="opt${o.sel.includes(i)?" on":""}" data-act="sh-blk" data-v="${i}" aria-pressed="${o.sel.includes(i)}">${esc((b.label||"Bloque").slice(0,28))}</button>`).join("")}</div>
+   <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm${o.bg?"":" pri"}" data-act="sh-bg">${ICON.img}${o.bg?"Cambiar foto de fondo":"Foto de fondo"}</button>${o.bg?`<button class="btn sm" data-act="sh-bg-x">Quitar foto (fondo transparente)</button>`:""}</div>
+   ${o.bg?`<div class="row" style="gap:8px;align-items:center"><span class="small muted">Oscurecer foto</span>${chipsHTML("shd",{"0.25":"Poco","0.45":"Medio","0.65":"Mucho"},String(o.dim??0.45)).replace(/data-act="q"/g,'data-act="sh-dim"')}</div>`:""}
    <div class="row" style="flex-wrap:wrap;gap:8px">${chipsHTML("shc",{w:"Letras blancas",k:"Letras oscuras"},o.color).replace(/data-act="q"/g,'data-act="sh-col"')}<label class="ql row" style="margin:0"><input type="checkbox" data-act-shres="1"${o.res?" checked":""}> Incluir resultado</label></div>
-   <div class="shp${o.color==="k"?" lt":""}"><span id="share-wait" class="small muted">Preparando imagen…</span><img id="share-prev" alt="Vista previa del WOD con fondo transparente" hidden></div>
+   <div class="shp${o.color==="k"?" lt":""}${o.bg?" bgp":""}"><span id="share-wait" class="small muted">Preparando imagen…</span><img id="share-prev" alt="Vista previa del WOD para compartir" hidden></div>
    <div class="row"><button class="btn pri" data-act="sh-share" style="flex:1">Compartir</button><button class="btn" data-act="sh-copy">Copiar</button><button class="btn" data-act="sh-save">Guardar</button></div>
-   <details><summary class="small">Cómo ponerlo en Instagram</summary><ol class="small">
+   ${o.bg?`<p class="small muted" style="margin:0">Formato historia (1080 × 1920). Toca Compartir y elige Instagram › Historia, o Guardar y súbela desde Fotos.</p>`:""}<details${o.bg?" hidden":""}><summary class="small">Cómo ponerlo en Instagram</summary><ol class="small">
     <li><b>Como sticker (mantiene la transparencia):</b> toca Copiar, abre una historia con tu foto o video, toca la pantalla y elige Pegar. Ajusta el tamaño con dos dedos.</li>
     <li><b>Desde Fotos:</b> toca Guardar (o mantén presionada la imagen y elige Guardar en Fotos). En la historia, toca el ícono de sticker › Fotos y elige la imagen.</li>
     <li>Si la compartes directo a Instagram desde Compartir, la app le pone un fondo de color; para foto de fondo usa una de las dos formas de arriba.</li></ol></details>
@@ -1757,6 +1769,7 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id&&ev.t
 $("#bkfile").addEventListener("change",ev=>{const f=ev.target.files&&ev.target.files[0];if(f)readBackup(f);ev.target.value=""});
 $("#shot").addEventListener("change",ev=>{const f=ev.target.files;readShots(f);ev.target.value=""});
 $("#cam").addEventListener("change",ev=>{const f=ev.target.files;readShots(f);ev.target.value=""});
+$("#shbg").addEventListener("change",ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(f)shareBg(f)});
 document.addEventListener("paste",ev=>{if(tab()!=="hoy"||!imgOK||S.ui.reading)return;const a=document.activeElement;if(a&&a.matches("input,textarea"))return;const files=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/"));if(files.length){ev.preventDefault();readShots(files)}});
 document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]");if(!btn)return;const act=btn.dataset.act;const {s,b,ex,set}=ctx(btn);
   const re=()=>{if(s)saveSess(s,0);render()};
@@ -1832,6 +1845,9 @@ document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]")
     case "sh-close":{const o=S.ui.shareImg;if(o&&o.url)URL.revokeObjectURL(o.url);S.ui.shareImg=null;render();break}
     case "sh-blk":{const o=S.ui.shareImg;if(!o||!s)break;const i=+btn.dataset.v;o.sel=o.sel.includes(i)?o.sel.filter(x=>x!==i):o.sel.concat(i).sort((a,b)=>a-b);o.blob=null;render();setTimeout(()=>sharePreview(s),20);break}
     case "sh-col":{const o=S.ui.shareImg;if(!o||!s)break;o.color=btn.dataset.v;o.blob=null;render();setTimeout(()=>sharePreview(s),20);break}
+    case "sh-bg":$("#shbg").click();break;
+    case "sh-bg-x":{const o=S.ui.shareImg;if(!o||!s)break;o.bg=null;o.blob=null;render();setTimeout(()=>sharePreview(s),20);break}
+    case "sh-dim":{const o=S.ui.shareImg;if(!o||!s)break;o.dim=+btn.dataset.v;o.blob=null;render();setTimeout(()=>sharePreview(s),20);break}
     case "sh-share":if(s)shareDo(s,"share");break;
     case "sh-copy":if(s)shareDo(s,"copy");break;
     case "sh-save":if(s)shareDo(s,"save");break;

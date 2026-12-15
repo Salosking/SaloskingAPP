@@ -348,6 +348,7 @@ input[type=text],input[type=number],input[type=date],input:not([type]),select,te
 </div></nav>
 
 <input type="file" id="shot" accept="image/*" multiple hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="bkfile" accept="application/json,.json" hidden>
 
 <script>
@@ -714,7 +715,7 @@ function loadDemo(){S.demo=true;
 
 /* ---------- Claude: read a screenshot ---------- */
 let sample=null,imgOK=false,aiCtl=null;
-const AI_PROMPT=`Transcribe el entrenamiento que aparece en la(s) captura(s) de pantalla (app de box de CrossFit / Hyrox / running / triatlón, p. ej. Pukiebook). Responde SOLO con JSON válido, sin texto extra, con esta forma:
+const AI_PROMPT=`Transcribe el entrenamiento que aparece en la(s) imagen(es): pueden ser capturas de pantalla o fotos tomadas con el celular de la pizarra del box, un papel o una pantalla, a veces escritas a mano, inclinadas o con reflejos (app de box de CrossFit / Hyrox / running / triatlón, p. ej. Pukiebook). Responde SOLO con JSON válido, sin texto extra, con esta forma:
 {"title": "nombre corto del entreno", "date": "YYYY-MM-DD solo si la captura muestra la fecha del entreno, si no null",
  "blocks": [{"label": "B. Strength", "kind": "fuerza|calentamiento|wod|carrera|accesorio|otro", "text": "texto literal del bloque con saltos de línea (para bloques sin cargas por %)",
    "exercises": [{"name": "Power snatch", "rmBase": "Power snatch", "scheme": "", "pattern": "olimpico|sentadilla|bisagra|empuje-vertical|empuje-horizontal|traccion|unilateral|core|acarreo|monoestructural|otro",
@@ -730,6 +731,7 @@ Reglas:
 - EMOM alternado o con varios ejercicios por minuto ("Min 1: 5 power cleans @70%", "Min 2: 10 burpees"): un ejercicio por línea, "scheme": "EMOM 12' · min 1 de 2", y series = minutos totales / cantidad de minutos distintos (12 / 2 = 6). Si varios ejercicios se hacen dentro del mismo minuto, cada uno lleva series = minutos totales y "scheme": "EMOM 10'".
 - Los bloques EMOM con % o cargas van con "kind": "fuerza" y sus ejercicios en "exercises".
 - Cada sección del entrenamiento es un bloque aparte: Warm up / Calentamiento, Strength / Fuerza, Skill, Gymnastics, Weightlifting, Metcon / WOD, Buy in, Cash out, Finisher, Accesorios, Core, Cool down, Parte A / B… El "label" conserva el encabezado tal como aparece (ej. "C. Metcon"); el formato (AMRAP 12', For time, EMOM, Tabata, rondas, Time cap) y los escalados (Rx / Scaled) van en "text" en su propia línea.
+- En fotos de pizarra o letra manuscrita: ignora lo que no sea el entreno del día (logos, horarios, otros días, nombres de atletas, marcas anteriores). Si una palabra no se lee con seguridad, escribe tu mejor lectura sin inventar cargas ni números.
 - Conserva los nombres en el idioma original. No inventes nada que no se vea. Si la captura está cortada, transcribe solo lo visible.`;
 function sessionFromAI(j){const s=newSession(str(j&&j.title).slice(0,80)||"Entreno importado");s.source="captura";
   for(const b of (j&&Array.isArray(j.blocks)?j.blocks:[])){const blk=mkBlock(str(b.label).slice(0,80)||"Bloque",KINDS[b.kind]?b.kind:guessKind(str(b.label)));blk.text=str(b.text);
@@ -739,10 +741,13 @@ function sessionFromAI(j){const s=newSession(str(j&&j.title).slice(0,80)||"Entre
     s.blocks.push(blk)}
   if(!s.blocks.length)throw{code:"empty",message:"No encontré un entrenamiento en la imagen."};return s}
 const aiErr=e=>({not_granted:"No se dio permiso para usar Claude en esta página. Puedes pegar el texto en su lugar.",rate_limited:"Demasiadas lecturas seguidas. Espera un minuto y vuelve a intentar.",cancelled:"Lectura cancelada.",image_rejected:"No pude abrir esa imagen. Prueba con otra captura (PNG o JPG).",images_unavailable:"Aquí no se pueden enviar imágenes a Claude. Pega el texto en su lugar.",empty:"No encontré un entrenamiento en la imagen."}[e&&e.code]||"No pude leer la captura. Prueba de nuevo o pega el texto.");
+async function shrinkImg(f){try{if(!f||f.size<1.5e6||!window.createImageBitmap)return f;const bm=await createImageBitmap(f);const k=Math.min(1,2000/Math.max(bm.width,bm.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+  const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));return b?new File([b],"foto.jpg",{type:"image/jpeg"}):f}catch(e){return f}}
 async function readShots(files){
   if(!files||!files.length)return;
   if(!sample||!imgOK){toast("La lectura de capturas funciona al abrir esta app dentro de Claude. Usa Pegar texto.");return}
-  const max=(S.ui.imgMax||4);const list=[...files].slice(0,max);
+  const max=(S.ui.imgMax||4);const list=await Promise.all([...files].slice(0,max).map(shrinkImg));
   S.ui.reading={urls:list.map(f=>URL.createObjectURL(f))};render();
   aiCtl=new AbortController();
   try{const j=await sample.json(AI_PROMPT,{images:list,signal:aiCtl.signal,cache:false});
@@ -1522,6 +1527,7 @@ const ICON={cam:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" str
  txt:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg>`,
  plus:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
  share:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`,
+ img:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>`,
  chk:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`};
 function tab(){const h=(location.hash||"").slice(1);return ["hoy","rm","historial","running","coach","progreso"].includes(h)?h:"hoy"}
 function render(){
@@ -1542,15 +1548,15 @@ function weekStrip(){const day=S.ui.day;const d=new Date(day+"T12:00");const mon
    <div class="days">${days.map(iso=>{const dd=new Date(iso+"T12:00");return `<button class="dayb${iso===day?" sel":""}${iso===todayISO()?" today":""}" data-act="day" data-v="${iso}" aria-pressed="${iso===day}" aria-label="${esc(dlong(iso))}"><span>${esc(dd.toLocaleDateString("es",{weekday:"short"}).slice(0,2))}</span><b>${dd.getDate()}</b><i class="${has.has(iso)?"on":""}"></i></button>`}).join("")}</div></div>`}
 function importPanel(compact){
   const r=S.ui.reading;
-  if(r)return `<div class="card stack"><div class="status"><span class="spin"></span><span>Leyendo tu captura con Claude. Suele tardar entre 10 y 40 segundos.</span></div>${r.urls.length?`<div class="thumbs">${r.urls.map(u=>`<img src="${esc(u)}" alt="Captura enviada">`).join("")}</div>`:""}<div><button class="btn sm" data-act="ai-stop">Cancelar</button></div></div>`;
-  const paste=S.ui.paste?`<div class="card stack"><label for="pastebox" class="eyebrow">Pega el texto del entreno</label><textarea id="pastebox" rows="8" placeholder="B. Strength&#10;Power snatch&#10;50% 4&#10;60% 3&#10;…"></textarea><div class="row"><button class="btn pri" data-act="paste-go">Convertir</button><button class="btn" data-act="paste-x">Cancelar</button></div><p class="small muted" style="margin:0">Se entiende el formato habitual de las apps de box: una línea por serie con % y repeticiones (50% 4, 85% 3x2, 3x8, 85% max reps).</p></div>`:"";
+  if(r)return `<div class="card stack"><div class="status"><span class="spin"></span><span>Leyendo tu imagen con Claude. Suele tardar entre 10 y 40 segundos.</span></div>${r.urls.length?`<div class="thumbs">${r.urls.map(u=>`<img src="${esc(u)}" alt="Captura enviada">`).join("")}</div>`:""}<div><button class="btn sm" data-act="ai-stop">Cancelar</button></div></div>`;
+  const paste=S.ui.paste?`<div class="card stack"><label for="pastebox" class="eyebrow">${S.ui.scan?"Escanea la pizarra o el papel":"Pega el texto del entreno"}</label>${S.ui.scan?`<ol class="small" style="margin:0;padding-left:18px"><li>Toca el cuadro de abajo y luego el ícono <b>Escanear texto</b> del teclado (o mantén presionado el cuadro › Escanear texto).</li><li>Apunta la cámara a la pizarra; cuando el texto se marque en amarillo, toca <b>Insertar</b>.</li><li>Revisa y toca Convertir. Funciona sin internet (iPhone XS o más nuevo).</li></ol>`:""}<textarea id="pastebox" rows="8" placeholder="B. Strength&#10;Power snatch&#10;50% 4&#10;60% 3&#10;…"></textarea><div class="row"><button class="btn pri" data-act="paste-go">Convertir</button><button class="btn" data-act="paste-x">Cancelar</button></div><p class="small muted" style="margin:0">Se entiende el formato habitual de las apps de box: una línea por serie con % y repeticiones (50% 4, 85% 3x2, 3x8, 85% max reps).</p></div>`:"";
   return `<div class="stack">${compact?"":`<div><div class="eyebrow">${esc(dlong(S.ui.day))}</div><h1>¿Qué toca ${esc(dayName(S.ui.day)==="hoy"?"hoy":dayName(S.ui.day)==="mañana"?"mañana":dayName(S.ui.day)==="ayer"?"ayer":"este día")}?</h1></div>`}
    <div class="import">
-     ${imgOK?`<button class="btn pri wide" data-act="shot">${ICON.cam}Cargar desde captura</button>`:""}
-     <button class="btn ${imgOK?"":"pri"}" data-act="paste">${ICON.txt}Pegar texto</button>
-     <button class="btn" data-act="new">${ICON.plus}Entreno vacío</button>
+     ${imgOK?`<button class="btn pri wide" data-act="cam">${ICON.cam}Tomar foto</button><button class="btn" data-act="shot">${ICON.img}Desde captura o galería</button>`:`<button class="btn pri wide" data-act="scan">${ICON.cam}Escanear con la cámara</button>`}
+     <button class="btn" data-act="paste">${ICON.txt}Pegar texto</button>
+     <button class="btn${imgOK?" wide":""}" data-act="new">${ICON.plus}Entreno vacío</button>
    </div>
-   ${!imgOK&&sample===false?`<div class="banner"><b>¿Tienes una captura?</b><span>En el iPhone ábrela en Fotos, mantén presionado el texto (Texto en vivo), toca Seleccionar todo y Copiar. Luego toca Pegar texto aquí: la app arma los bloques, series, % y EMOM sola, sin internet.</span></div>`:""}
+   ${!imgOK&&sample===false&&!S.ui.paste?`<div class="banner"><b>¿Tienes una captura?</b><span>En el iPhone ábrela en Fotos, mantén presionado el texto (Texto en vivo), toca Seleccionar todo y Copiar. Luego toca Pegar texto aquí: la app arma los bloques, series, % y EMOM sola, sin internet.</span></div>`:""}
    ${paste}</div>`}
 
 const hero=(eb,title,sub,extra)=>`<section class="hero">${eb?`<div class="eyebrow">${eb}</div>`:""}<h1>${title}</h1>${sub?`<p>${sub}</p>`:""}${extra||""}</section>`;
@@ -1750,13 +1756,16 @@ document.addEventListener("change",ev=>{const t=ev.target;
 document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id&&ev.target.id.startsWith("nr-")){ev.preventDefault();ev.target.closest(".ex").querySelector('[data-act="save-rm"]').click()}});
 $("#bkfile").addEventListener("change",ev=>{const f=ev.target.files&&ev.target.files[0];if(f)readBackup(f);ev.target.value=""});
 $("#shot").addEventListener("change",ev=>{const f=ev.target.files;readShots(f);ev.target.value=""});
+$("#cam").addEventListener("change",ev=>{const f=ev.target.files;readShots(f);ev.target.value=""});
 document.addEventListener("paste",ev=>{if(tab()!=="hoy"||!imgOK||S.ui.reading)return;const a=document.activeElement;if(a&&a.matches("input,textarea"))return;const files=[...(ev.clipboardData?.files||[])].filter(f=>f.type.startsWith("image/"));if(files.length){ev.preventDefault();readShots(files)}});
 document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]");if(!btn)return;const act=btn.dataset.act;const {s,b,ex,set}=ctx(btn);
   const re=()=>{if(s)saveSess(s,0);render()};
   switch(act){
     case "shot":$("#shot").click();break;
     case "ai-stop":aiCtl&&aiCtl.abort();break;
-    case "paste":S.ui.paste=true;render();setTimeout(()=>$("#pastebox")&&$("#pastebox").focus(),30);break;
+    case "cam":$("#cam").click();break;
+    case "scan":S.ui.paste=true;S.ui.scan=true;render();setTimeout(()=>$("#pastebox")&&$("#pastebox").focus(),30);break;
+    case "paste":S.ui.paste=true;S.ui.scan=false;render();setTimeout(()=>$("#pastebox")&&$("#pastebox").focus(),30);break;
     case "paste-x":S.ui.paste=false;render();break;
     case "paste-go":{const txt=$("#pastebox").value.trim();if(!txt){toast("Pega primero el texto del entreno.");return}
       if(S.demo)exitDemo();const ns=parseText(txt,"Entreno");S.ui.stay=false;S.sessions[ns.id]=ns;S.openId=ns.id;S.ui.paste=false;saveSess(ns,0);render();toast("Entreno guardado para el "+dlong(ns.date)+".");break}

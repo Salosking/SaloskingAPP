@@ -430,7 +430,7 @@ function guessKind(label){const n=norm(label);
 /* ---------- state ---------- */
 const S={rms:{},sessions:{},bench:{},runs:{},hrv:null,plans:{},pu:null,settings:{kind:"settings",round:1,bar:20},demo:false,openId:null,cloud:false,ui:{day:todayISO()}};
 const rmOf=ex=>S.rms[ex.rm]||null;
-const repsNum=set=>{const n=parseInt(set.reps,10);return isFinite(n)&&/^\s*\d+\s*$/.test(String(set.reps))?n:null};
+const repsNum=set=>{const r=String(set.reps??"");if(/^\s*\d+(\s*\+\s*\d+)+\s*$/.test(r))return r.split("+").reduce((a,x)=>a+parseInt(x,10),0);const n=parseInt(r,10);return isFinite(n)&&/^\s*\d+\s*$/.test(r)?n:null};
 function loadOf(set,ex){if(set.realKg!=null)return set.realKg;if(set.pct!=null){const rm=rmOf(ex);if(rm&&rm.kg)return roundTo(rm.kg*set.pct/100,S.settings.round);return null}return set.kg??null}
 function plannedKg(set,ex){if(set.pct!=null){const rm=rmOf(ex);if(rm&&rm.kg)return roundTo(rm.kg*set.pct/100,S.settings.round);return null}return set.kg??null}
 const dN=st=>st.done?(st.sets||1):Math.min(st.sets||1,st.dn||0);
@@ -446,8 +446,14 @@ function mkBlock(label,kind){return{id:uid(),label:label||"Bloque",kind:kind||gu
 function newSession(title){return{kind:"session",id:"s"+uid(),date:S.ui.day||todayISO(),title:title||"Entreno",createdAt:Date.now(),updatedAt:Date.now(),blocks:[]}}
 
 /* ---------- text parser (offline) ---------- */
-function parseSetLine(line){
+// Complejos: "Clean + Jerk" con "50% 1 + 3" = UNA serie de 1 clean + 3 jerk; "70% 3x1 + 3" = 3 series de (1 + 3)
+const cxParts=name=>String(name||"").split(/\s*(?:\+|&)\s*/).map(x=>x.trim()).filter(Boolean);
+function parseSetLine(line,name){
   line=line.replace(/\s+/g," ").trim();let mm;
+  const mv=cxParts(name);
+  if(mv.length>=2&&(mm=line.match(/^(?:(\d{1,3}(?:[.,]\d+)?)\s*%|(\d+(?:[.,]\d+)?)\s*kg)?\s*(?:(\d+)\s*[x×]\s*)?\(?\s*(\d+(?:\s*\+\s*\d+)+)\s*\)?\s*(.*)$/i))){
+    const reps=mm[4].replace(/\s+/g,"");const ns=reps.split("+");const desc=ns.length===mv.length?ns.map((n,i)=>n+" "+mv[i]).join(" + "):"";
+    return [mkSet(mm[1]!=null?num(mm[1]):null,mm[3]?parseInt(mm[3]):1,reps,[desc,mm[5]].filter(Boolean).join(" · "),mm[2]!=null?num(mm[2]):null)]}
   // "3 reps @ 80%", "3 @ 80%", "3x3 @ 80%", "5 @ 60 kg"
   if((mm=line.match(/^(?:(\d+)\s*[x×]\s*)?(\d+|max)\s*(?:reps?|rep)?\s*@\s*(\d+(?:[.,]\d+)?)\s*(%|kg)\s*(.*)$/i))){
     const isPct=mm[4]==="%";return [mkSet(isPct?num(mm[3]):null,mm[1]?parseInt(mm[1]):1,/^max/i.test(mm[2])?"max":mm[2],mm[5],isPct?null:num(mm[3]))]}
@@ -500,7 +506,7 @@ function parseText(txt,title){
       if((mm=body.match(/^(\d+)\s+(.+)$/))){newEx(mm[2]);ex._min=minute;ex.sets.push(mkSet(null,1,mm[1],"",null));continue}
       newEx(body||"Ejercicio");ex._min=minute;continue}
     // after a pause, a new exercise name ends the EMOM group
-    const sets=parseSetLine(l);
+    const sets=parseSetLine(l,ex?ex.name:(lastName||((blk.exercises[blk.exercises.length-1]||{}).name)));
     if(sets){
       if(!ex){if(lastName&&blk.kind!=="fuerza"){blk.text=blk.text.split("\n").filter(x=>x!==lastName).join("\n");newEx(lastName);lastName=null}
         else{const prev=blk.exercises[blk.exercises.length-1];if(prev&&(!emom||emom.exs.includes(prev)))ex=prev;else newEx("Ejercicio")}}
@@ -512,6 +518,9 @@ function parseText(txt,title){
       newEx(l);continue}
     addText(l);lastName=l.length<=48?l:null}
   closeEmom();
+  // complejos: usar el RM del complejo, de "X & Y" o del primer movimiento si existe
+  for(const b of s.blocks)for(const e of b.exercises){const mv=cxParts(e.name);if(mv.length<2||S.rms[e.rm])continue;
+    for(const c of [mv.join(" & "),mv.join(" and "),mv.join(" y "),mv[0]]){const hit=Object.values(S.rms).find(r=>!r.demo&&norm(r.name)===norm(c));if(hit){e.rm=hit.key;e.rmName=hit.name;break}}}
   return s}
 
 /* ---------- Secciones del WOD: reconocer encabezados, formato (AMRAP, EMOM, For time…), time cap y escalados ---------- */
@@ -853,6 +862,7 @@ Reglas:
 - "50% 4" → {"pct":50,"sets":1,"reps":"4"}. "85% 3x2" → {"pct":85,"sets":3,"reps":"2"}. "3x8" sin % → {"pct":null,"sets":3,"reps":"8"}.
 - "85% max reps unbroken" → {"pct":85,"sets":1,"reps":"max","note":"unbroken"}. "60% 3x1 + Max reps" → dos entradas: {"pct":60,"sets":3,"reps":"1"} y {"pct":60,"sets":1,"reps":"max"}.
 - Una línea de % suelta después de un ejercicio pertenece a ese mismo ejercicio.
+- Complejos (el nombre une movimientos con "+", p. ej. "Clean + Jerk", "Snatch + Overhead squat"): "50% 1 + 3" es UNA serie con 1 clean + 3 jerk seguidos → {"pct":50,"sets":1,"reps":"1+3","note":"1 Clean + 3 Jerk"}. "70% 3x1 + 3" → {"pct":70,"sets":3,"reps":"1+3"}. No los separes en series distintas; rmBase = el movimiento más limitante (normalmente el primero, o el que diga el texto).
 - Carga fija en kg o lb → "kg" (convierte lb a kg con 0.4536), "pct": null.
 - rmBase = el levantamiento cuyo 1RM se usa para el %; normalmente el mismo nombre del ejercicio, salvo que el texto diga otro.
 - Calentamientos, WODs, intervalos y carreras: copia el texto completo en "text"; deja "exercises" vacío salvo ejercicios con % o carga.
@@ -1744,7 +1754,7 @@ function exHTML(ex,j){
 function calcHTML(ex,s){const kg=plannedKg(s,ex);
   if(kg==null)return `<span class="kg none">${s.pct!=null?"falta RM":"—"}</span>`;
   return `<span class="kg">${fmt(kg)}<small>kg</small></span>${platesHTML(kg)}`}
-function estHTML(ex,s){const kg=loadOf(s,ex);const r=s.realReps??repsNum(s);if(!dN(s)||!kg||!r||r<2)return "";
+function estHTML(ex,s){const kg=loadOf(s,ex);const r=s.realReps??repsNum(s);if(String(s.reps||"").includes("+")||!dN(s)||!kg||!r||r<2)return "";
   const e=est1RM(kg,r);const rm=rmOf(ex);const better=rm&&e>rm.kg+0.01;
   return `<span class="chip ${better?"ok":""}">1RM estimado ≈ ${fmt(roundTo(e,0.5))} kg${r>10?" (poco fiable con más de 10 reps)":""}</span>${better&&r<=10?`<button class="btn sm" data-act="bump-rm" data-v="${roundTo(e,0.5)}">Actualizar RM</button>`:""}`}
 function setHTML(ex,s,k){
@@ -1752,7 +1762,7 @@ function setHTML(ex,s,k){
   return `<div class="set ${s.done?"done":dn?"part":""}" data-k="${k}" id="set-${esc(s.id)}">
    <button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${n>1?"Marcar las "+n+" series hechas":"Marcar serie hecha"}">${n>1&&dn&&!s.done?`<small>${dn}</small>`:ICON.chk}</button>
    <label class="fld"><input id="sp-${esc(s.id)}" data-f="pct" inputmode="decimal" value="${s.pct??""}" placeholder="—" aria-label="Porcentaje">%</label>
-   <span class="fld sr"><input id="ss-${esc(s.id)}" data-f="sets" inputmode="numeric" value="${s.sets??1}" aria-label="Series">×<input id="sr-${esc(s.id)}" data-f="reps" value="${esc(s.reps)}" placeholder="reps" aria-label="Repeticiones"></span>
+   <span class="fld sr"><input id="ss-${esc(s.id)}" data-f="sets" inputmode="numeric" value="${s.sets??1}" aria-label="Series">×<input id="sr-${esc(s.id)}" data-f="reps" value="${esc(s.reps)}"${String(s.reps||"").length>3?' style="font-size:12px;padding-inline:2px"':""} placeholder="reps" aria-label="Repeticiones"></span>
    <div class="calc" id="calc-${esc(s.id)}">${calcHTML(ex,s)}</div>
    <button class="x" data-act="del-set" aria-label="Quitar serie">×</button>
    ${n>1&&n<=30?`<div class="bub" role="group" aria-label="Series por separado">${[...Array(n)].map((_,i)=>`<button type="button" class="${i<dn?"on":""}" data-act="done1" data-i="${i}" aria-pressed="${i<dn}" aria-label="Serie ${i+1} de ${n}">${i<dn?ICON.chk:i+1}</button>`).join("")}<span class="small muted">${dn}/${n}</span></div>`:""}

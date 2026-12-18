@@ -405,6 +405,45 @@ input[type=text],input[type=number],input[type=date],input:not([type]),select,te
 .radar circle{cursor:pointer}.radtip{min-height:20px}
 
 .bchart{width:100%;display:block}.bchart text{font:10px system-ui,sans-serif}
+/* ---------- Estilo clásico pulido (2026-12-18): botones, opciones, selectores y pestañas ---------- */
+.btn,.opt,.seg button,.tabs a{-webkit-tap-highlight-color:transparent;transition:transform .14s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease}
+.btn{border:1px solid #D7E3EF;background:#fff;color:#0F1E2E;font-weight:600;letter-spacing:.01em;box-shadow:0 1px 2px rgba(15,30,46,.06),0 2px 8px rgba(15,30,46,.04)}
+.btn:active:not([disabled]),.opt:active:not([disabled]){transform:scale(.97)}
+.btn:focus-visible,.opt:focus-visible,.seg button:focus-visible{outline:2px solid #3BCBFF;outline-offset:2px}
+.btn.pri{background:linear-gradient(135deg,#A4E800 0%,#6FD227 45%,#4BC022 100%);border:0;color:#0F1E2E;font-weight:700;box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 6px 16px rgba(75,192,34,.30)}
+.btn.pri:active:not([disabled]){box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 2px 6px rgba(75,192,34,.30)}
+.btn.brand{background:linear-gradient(135deg,#22A4FB,#1884FA);border:0;color:#fff;box-shadow:0 6px 16px rgba(24,132,250,.26)}
+.btn.sm{background:#EEF6FF;border-color:transparent;color:#0E5FC2;box-shadow:none;font-weight:600}
+.btn.sm.pri{background:linear-gradient(135deg,#A4E800,#6FD227 45%,#4BC022);color:#0F1E2E;box-shadow:0 4px 10px rgba(75,192,34,.25)}
+.btn.sm.brand{background:linear-gradient(135deg,#22A4FB,#1884FA);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:#1884FA}
+.btn.danger,.btn.sm.danger{color:#D23B3B}
+.btn.sm.danger{background:#FDEEEE}
+.btn[disabled]{opacity:.5;box-shadow:none}
+.opt{border:1px solid #D7E3EF;background:#fff;color:#0F1E2E;box-shadow:0 1px 2px rgba(15,30,46,.05)}
+.opt.on{background:linear-gradient(135deg,#22A4FB,#1884FA);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(24,132,250,.28)}
+.seg{background:#E9F1F9;border:0;border-radius:14px;padding:4px}
+.seg button{border-radius:10px}
+.seg button[aria-selected="true"]{background:#fff;color:#1884FA;box-shadow:0 1px 2px rgba(15,30,46,.08),0 4px 10px rgba(15,30,46,.06)}
+.hero .btn.ghost{color:#fff}
+.hero .opt,.tmmodes .opt,.wsel .opt{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.22);color:#fff;box-shadow:none}
+.hero .opt.on,.tmmodes .opt.on,.wsel .opt.on{background:#fff;border-color:#fff;color:#1884FA;box-shadow:0 4px 12px rgba(4,34,61,.18)}
+.hero .seg{background:rgba(255,255,255,.16)}
+.hero .seg button[aria-selected="true"]{background:#fff;color:#1884FA}
+.tabs{background:rgba(11,22,36,.94);box-shadow:0 12px 32px rgba(15,30,46,.30),0 0 0 1px rgba(255,255,255,.06) inset}
+.tabs a[aria-current="page"]{background:linear-gradient(135deg,#3BCBFF,#A4E800);color:#0F1E2E;box-shadow:0 4px 12px rgba(59,203,255,.28)}
+.tabs a:active{transform:scale(.94)}
+.tmround{background:linear-gradient(135deg,#A4E800,#6FD227);border:0;color:#04223D;box-shadow:0 6px 16px rgba(111,210,39,.3)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:#13243A;border-color:#22364D;color:#E7F0F9;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+ :root:not([data-theme="light"]) .btn.sm{background:#0F2A44;color:#BDE9FF;border-color:transparent}
+ :root:not([data-theme="light"]) .btn.sm.danger{background:#3A1B1B;color:#FF6B63}
+ :root:not([data-theme="light"]) .btn.ghost{background:transparent;color:#3BCBFF;box-shadow:none}
+ :root:not([data-theme="light"]) .btn.pri,:root:not([data-theme="light"]) .btn.sm.pri{background:linear-gradient(135deg,#A4E800,#6FD227 45%,#4BC022);color:#0F1E2E}
+ :root:not([data-theme="light"]) .btn.brand{background:linear-gradient(135deg,#22A4FB,#1884FA);color:#fff}
+ :root:not([data-theme="light"]) .opt{background:#13243A;border-color:#22364D;color:#E7F0F9}
+ :root:not([data-theme="light"]) .opt.on{background:linear-gradient(135deg,#22A4FB,#1884FA);color:#fff;border-color:transparent}
+ :root:not([data-theme="light"]) .seg{background:#0A1522}
+ :root:not([data-theme="light"]) .seg button[aria-selected="true"]{background:#1C3450;color:#3BCBFF}}
 </style>
 
 <header class="top"><div class="in">

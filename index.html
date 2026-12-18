@@ -267,6 +267,25 @@ body.resting #app{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!i
 .set.cx .sr{grid-column:3/5;justify-self:start}.set.cx .calc{display:none}.set.cx .sr input[data-f=reps]{width:auto!important;min-width:7em}
 .vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;border:0!important;opacity:0}
 label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tmfsb{min-height:40px;font-size:14px;padding:6px 14px}
+.bombmode .bombwrap{position:relative;width:min(78vw,340px);margin:0 auto -4px;aspect-ratio:220/230}
+.bombsvg{width:100%;height:100%;display:block;overflow:visible}
+.tmcard.bombmode{position:relative}.tmcard.bombmode .tmbig.bombt{position:absolute;left:0;right:0;top:calc(50% + 10px);transform:translateY(-50%);font-size:clamp(56px,17vw,104px);pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.tmcard.bombmode.idle .tmbig.bombt{top:calc(50% + 6px)}
+#bm-spark .sp1{animation:spk .18s infinite alternate}#bm-spark .sp2{animation:spk .11s infinite alternate-reverse}#bm-spark .sp3{transform-origin:0 0;animation:spr .25s linear infinite}
+@keyframes spk{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}@keyframes spr{to{transform:rotate(360deg) scale(1.1)}}
+.tmcard.shake .bombwrap{animation:bshake .22s infinite}@keyframes bshake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-2deg)}50%{transform:translate(2px,-2px) rotate(1.5deg)}75%{transform:translate(-1px,2px) rotate(-1deg)}100%{transform:translate(0,0)}}
+.tmcard.boomed{background:radial-gradient(circle at 50% 40%,#FFE27A 0,#FF8A00 30%,#D7263D 62%,#2a0a0a 100%)!important;overflow:hidden;animation:bflash .6s ease-out}
+@keyframes bflash{0%{filter:brightness(3)}100%{filter:brightness(1)}}
+.boomfx{position:absolute;left:50%;top:42%;width:0;height:0;pointer-events:none}.boomfx i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border:10px solid rgba(255,240,180,.8);animation:bring 1s ease-out forwards;opacity:0}
+.boomfx i:nth-child(2){animation-delay:.15s}.boomfx i:nth-child(3){animation-delay:.3s}@keyframes bring{0%{transform:scale(.1);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.tmcard.boomed .tmph{font-size:44px;text-shadow:0 3px 12px rgba(0,0,0,.45);animation:bpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes bpop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+body.tm-fs .top,body.tm-fs .tabs{display:none!important}
+.tmfull{position:fixed;inset:0;z-index:900;background:#07111d;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);overflow:auto}
+.tmfull .tmfsb{align-self:flex-end;background:rgba(255,255,255,.12);color:#fff;border-color:transparent}
+.tmfull .tmcard{flex:1;justify-content:center;min-height:0}.tmfull .tmbig{font-size:min(34vw,26vh)}.tmfull .tmcard.bombmode .tmbig.bombt{font-size:min(22vw,15vh)}
+.tmfull .tmcard.boomed .tmbig{font-size:min(24vw,15vh)}.tmfull .bombmode .bombwrap{width:min(86vw,52vh)}.tmfull .tmr{background:rgba(255,255,255,.08);color:#fff;border-color:transparent}.tmfull .tmr .muted{color:rgba(255,255,255,.7)}
+@media (orientation:landscape){.tmfull .tmbig{font-size:min(24vw,40vh)}}
 .likert{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lk{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px;min-height:58px;color:var(--fg);font-size:11px;font-weight:600;line-height:1.15;text-align:center;-webkit-tap-highlight-color:transparent}.lk b{font-family:var(--display);font-size:20px}.lk.on{color:#fff;border-color:transparent}.lk1.on{background:#3BCBFF;color:#04223D}.lk2.on{background:#22A4FB}.lk3.on{background:#4BC022}.lk4.on{background:#1884FA}.lk5.on{background:#727272}
 .ladder-l{display:flex;justify-content:space-between;margin-top:-6px}
 .pu-grid label small{font-size:11px;font-weight:500}
@@ -709,8 +728,34 @@ function tmSchedule(){tmUnsched();if(!TM||TM.done||TM.paused)return;const now=tm
     if((!sg.up||sg.cap)&&sg.d>3)for(const x of[3,2,1])ev.push([sg.a+sg.d-x,"tick"]);
     if(sg.minBeep&&TM.cfg.minBeep)for(let m=60;m<sg.d-3;m+=60)ev.push([sg.a+m,"min"])});
   ev.push([total,"end"]);
-  ev.forEach(([t,k])=>{const at=t-now;if(at>=-0.05)SND[k](Math.max(0,at),true)})}
+  ev.forEach(([t,k])=>{const at=t-now;if(at>=-0.05)(k==="end"&&tmBombOn()?boom:SND[k])(Math.max(0,at),true)})}
 const TM_QUOTES=["El dolor de hoy es la fuerza de mañana.","No paraste. Eso es lo que cuenta.","Un WOD más en el banco. Sigue sumando.","La disciplina le gana a la motivación.","Hoy fuiste mejor que ayer.","Lo difícil se vuelve tu nuevo normal.","Nadie se arrepiente de haber entrenado.","Respira. Lo lograste.","Cada rep cuenta, y hoy contaste todas.","No es suerte, es constancia.","Te cansaste, pero no te rendiste.","El cuerpo logra lo que la mente cree.","Pequeños avances, grandes resultados.","Hoy sumaste. Mañana, más fuerte.","Terminaste lo que empezaste. Eso es carácter.","El sudor es tu progreso saliendo.","Lo hiciste aunque costó. Así se construye.","Orgullo de haberlo terminado. Hidrátate."];
+
+/* ---------- Modo bomba (AMRAP y For time con time cap): la mecha se consume con el tiempo, 3-2-1 y explosión ---------- */
+const tmBombOn=()=>!!(TM&&TM.cfg&&TM.cfg.bomb!==false&&(TM.mode==="amrap"||TM.mode==="ft"));
+function boom(at,keep){try{const ac=acGet();const t=ac.currentTime+(at||0);const len=2.6;const buf=ac.createBuffer(1,Math.floor(ac.sampleRate*len),ac.sampleRate);const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++){const x=i/d.length;d[i]=(Math.random()*2-1)*Math.pow(1-x,2.2)}
+  const src=ac.createBufferSource();src.buffer=buf;const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(4200,t);lp.frequency.exponentialRampToValueAtTime(160,t+1.6);
+  const g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(1.0,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  src.connect(lp).connect(g).connect(ac.destination);src.start(t);src.stop(t+len);
+  const o=ac.createOscillator(),og=ac.createGain();o.type="sine";o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(28,t+0.9);
+  og.gain.setValueAtTime(0.0001,t);og.gain.exponentialRampToValueAtTime(0.9,t+0.01);og.gain.exponentialRampToValueAtTime(0.0001,t+1.1);o.connect(og).connect(ac.destination);o.start(t);o.stop(t+1.2);
+  if(keep){TM_NODES.push(src);TM_NODES.push(o)}}catch(e){}}
+function tmSay(t){try{if(!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=1.05;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const BOMB_FUSE="M150 62 C160 40 176 44 178 28 S170 6 192 6";
+function bombSVG(){return `<svg class="bombsvg" viewBox="0 0 220 230" aria-hidden="true">
+  <defs><radialGradient id="bmg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#55657a"/><stop offset=".45" stop-color="#1f2a38"/><stop offset="1" stop-color="#05090f"/></radialGradient></defs>
+  <path d="${BOMB_FUSE}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 7"/>
+  <path id="bm-fuse" d="${BOMB_FUSE}" fill="none" stroke="#c9a46a" stroke-width="6" stroke-linecap="round"/>
+  <rect x="124" y="56" width="36" height="26" rx="6" transform="rotate(38 142 69)" fill="#3a4757" stroke="#11171f" stroke-width="3"/>
+  <circle cx="100" cy="138" r="84" fill="url(#bmg)" stroke="#05090f" stroke-width="4"/>
+  <ellipse cx="66" cy="98" rx="20" ry="12" fill="rgba(255,255,255,.22)" transform="rotate(-35 66 98)"/>
+  <g id="bm-spark" transform="translate(192 6)"><circle r="13" fill="#FFB020" opacity=".55" class="sp1"/><circle r="7" fill="#FFE27A" class="sp2"/><path d="M0 -16 L3 -4 L16 0 L3 4 L0 16 L-3 4 L-16 0 L-3 -4Z" fill="#FFF3B0" class="sp3"/></g></svg>`}
+function tmFuse(frac){const p=document.getElementById("bm-fuse"),sp=document.getElementById("bm-spark");if(!p||!sp)return;frac=Math.max(0,Math.min(1,frac));
+  const L=p.getTotalLength();p.style.strokeDasharray=(L*frac)+" "+L;const pt=p.getPointAtLength(L*frac);sp.setAttribute("transform","translate("+pt.x.toFixed(1)+" "+pt.y.toFixed(1)+")");sp.style.display=frac>0.002?"":"none"}
+function tmFull(on){S.ui.tmFull=on;try{if(on){const r=document.documentElement;(r.requestFullscreen||r.webkitRequestFullscreen||(()=>{})).call(r)}else if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}}catch(e){}
+  document.body.classList.toggle("tm-fs",!!on);render();window.scrollTo(0,0)}
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&S.ui.tmFull){S.ui.tmFull=false;document.body.classList.remove("tm-fs");render()}});
 
 function tmPlan(c){const segs=[];if(c.prep>0)segs.push({k:"prep",d:c.prep,lbl:"Prepárate"});
   if(c.mode==="amrap")segs.push({k:"work",d:Math.max(1,c.amrap.min)*60,lbl:"AMRAP",down:true,minBeep:true});
@@ -721,12 +766,12 @@ function tmPlan(c){const segs=[];if(c.prep>0)segs.push({k:"prep",d:c.prep,lbl:"P
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function tmElapsed(){if(!TM)return 0;return (TM.paused?TM.pausedAt:Date.now())-TM.t0-TM.pauseAcc}
 async function tmWake(on){try{if(on&&"wakeLock" in navigator&&!TM.wl)TM.wl=await navigator.wakeLock.request("screen");else if(!on&&TM&&TM.wl){TM.wl.release();TM.wl=null}}catch(e){}}
-function tmStart(){restUnlock();tmKeep(true);const c=tmCfg();if(TM&&TM.paused){TM.pauseAcc+=Date.now()-TM.pausedAt;TM.paused=false;tmWake(true);tmSchedule();render();return}
+function tmStart(){restUnlock();tmKeep(true);try{if("speechSynthesis" in window&&!window._ttsOK){const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u);window._ttsOK=1}}catch(e){}const c=tmCfg();if(TM&&TM.paused){TM.pauseAcc+=Date.now()-TM.pausedAt;TM.paused=false;tmWake(true);tmSchedule();render();return}
   TM={plan:tmPlan(c),mode:c.mode,t0:Date.now(),pauseAcc:0,paused:false,last:-1,lastSeg:-1,rounds:[],done:false,cfg:JSON.parse(JSON.stringify(c))};
   tmSchedule();if(!TM.iv)TM.iv=setInterval(tmTick,100);tmWake(true);render();tmTick()}
 function tmPause(){if(!TM||TM.paused||TM.done)return;TM.paused=true;TM.pausedAt=Date.now();tmUnsched();tmWake(false);render()}
 function tmReset(){tmUnsched();tmKeep(false);if(TM){clearInterval(TM.iv);tmWake(false)}TM=null;render()}
-function tmFinish(manual){if(!TM||TM.done)return;TM.done=true;TM.end=manual?tmElapsed():Math.min(tmElapsed(),TM.plan.total*1000);TM.manual=!!manual;TM.quote=TM_QUOTES[Math.floor(Math.random()*TM_QUOTES.length)];clearInterval(TM.iv);TM.iv=null;tmWake(false);if(manual){tmUnsched();SND.end()}else{const late=tmElapsed()/1000-TM.plan.total;if(late>1.5){tmUnsched();SND.end()}}setTimeout(()=>{if(!TM||TM.done)tmKeep(false)},3000);render()}
+function tmFinish(manual){if(!TM||TM.done)return;TM.done=true;TM.end=manual?tmElapsed():Math.min(tmElapsed(),TM.plan.total*1000);TM.manual=!!manual;TM.quote=TM_QUOTES[Math.floor(Math.random()*TM_QUOTES.length)];clearInterval(TM.iv);TM.iv=null;tmWake(false);const endS=tmBombOn()?boom:SND.end;if(manual){tmUnsched();endS()}else{const late=tmElapsed()/1000-TM.plan.total;if(late>1.5){tmUnsched();endS()}}setTimeout(()=>{if(!TM||TM.done)tmKeep(false)},3000);render()}
 function tmSeg(ms){const {segs}=TM.plan;const t=ms/1000;for(let i=0;i<segs.length;i++)if(t<segs[i].a+segs[i].d)return i;return segs.length}
 function tmTick(){if(!TM||TM.done)return;const ms=tmElapsed();const i=tmSeg(ms);const {segs,total}=TM.plan;
   if(i>=segs.length){tmFinish(false);return}
@@ -736,8 +781,11 @@ function tmTick(){if(!TM||TM.done)return;const ms=tmElapsed();const i=tmSeg(ms);
   big.textContent=sg.up?mmss(inS):mmss(Math.ceil(left));
   el("tm-ph").textContent=sg.k==="prep"?"Prepárate":sg.lbl+(sg.set&&TM.cfg.tabata.sets>1?" · set "+sg.set:"");
   const sub=el("tm-sub");if(sub)sub.textContent=sg.k==="prep"?TM_MODES[TM.mode]+" en "+Math.ceil(left)+" s":TM.mode==="emom"?"Total "+mmss(ms/1000-(segs[0].k==="prep"?segs[0].d:0))+" de "+mmss(total-(segs[0].k==="prep"?segs[0].d:0)):TM.mode==="tabata"?"Ronda "+sg.r+" de "+sg.n:sg.up?(sg.cap?"Time cap "+mmss(sg.d):"Sin time cap"):"Transcurrido "+mmss(inS);
-  const card=el("tm-card");if(card)card.className="tmcard ph-"+sg.k+(TM.paused?" paused":"")+(!sg.up&&left<=3&&sg.k!=="prep"?" last":"");
-  const bar=el("tm-bar");if(bar)bar.style.width=Math.min(100,inS/sg.d*100)+"%"}
+  const card=el("tm-card");if(card)card.className="tmcard ph-"+sg.k+(tmBombOn()?" bombmode":"")+(TM.paused?" paused":"")+(!sg.up&&left<=3&&sg.k!=="prep"?" last":"");
+  const bar=el("tm-bar");if(bar)bar.style.width=Math.min(100,inS/sg.d*100)+"%";
+  if(tmBombOn()){const fin=sg.k==="work"&&(!sg.up||sg.cap);tmFuse(sg.k==="prep"?1:fin?left/sg.d:1);
+    if(card)card.classList.toggle("shake",fin&&left<=10&&!TM.paused);
+    const l=Math.ceil(left);if(fin&&!TM.paused&&l>=1&&l<=3&&TM.said!==l){TM.said=l;tmSay(["","uno","dos","tres"][l])}}}
 function tmRound(){if(!TM||TM.done||TM.paused)return;const ms=tmElapsed();const i=tmSeg(ms);const sg=TM.plan.segs[i];if(!sg||sg.k==="prep")return;const t=ms/1000-sg.a;TM.rounds.push(t);SND.min();
   const el=document.getElementById("tm-rounds");if(el)el.innerHTML=tmRoundsHTML()}
 function tmRoundsHTML(){if(!TM||!TM.rounds.length)return `<span class="small muted">Toca "+1 ronda" cada vez que completes una ronda.</span>`;
@@ -765,17 +813,22 @@ function viewTimer(){const c=tmCfg();const run=TM&&!TM.done;const n=(k,lab,v,uni
   else if(c.mode==="emom")form=n("emom.every","Cada",mmss(c.emom.every),"min:seg",15,15,600)+n("emom.rounds","Rondas",c.emom.rounds,"total "+mmss(c.emom.every*c.emom.rounds),1,1,99);
   else form=n("tabata.work","Trabajo",c.tabata.work,"s",5,5,600)+n("tabata.rest","Descanso",c.tabata.rest,"s",5,0,600)+n("tabata.rounds","Rondas",c.tabata.rounds,"",1,1,50)+n("tabata.sets","Sets",c.tabata.sets,"",1,1,10)+(c.tabata.sets>1?n("tabata.setRest","Entre sets",c.tabata.setRest,"s",15,0,600):"");
   const plan=tmPlan(c);const pre=c.prep>0?c.prep:0;
-  const disp=TM?`<div id="tm-card" class="tmcard"><div class="tmph" id="tm-ph">${TM.done?"Terminado":""}</div><div class="tmbig" id="tm-big">${TM.done?mmss((TM.end/1000)-(TM.plan.segs[0]&&TM.plan.segs[0].k==="prep"?TM.plan.segs[0].d:0)):"0:00"}</div><div class="tmsub" id="tm-sub">${TM.done?TM_MODES[TM.mode]+(TM.rounds.length?" · "+TM.rounds.length+" rondas":""):""}</div>${TM.done&&TM.quote?`<div class="tmquote">“${esc(TM.quote)}”</div>`:""}<div class="tmbar"><i id="tm-bar"></i></div></div>`:
-    `<div class="tmcard idle"><div class="tmph">${esc(TM_MODES[c.mode])}</div><div class="tmbig">${c.mode==="ft"?"0:00":c.mode==="amrap"?mmss(c.amrap.min*60):c.mode==="emom"?mmss(c.emom.every):mmss(c.tabata.work)}</div><div class="tmsub">${c.mode==="ft"?(c.ft.cap?"Time cap "+c.ft.cap+" min":"Cuenta hacia arriba"):"Total "+mmss(plan.total-pre)}</div><div class="tmbar"><i></i></div></div>`;
+  const bomb=TM?tmBombOn():c.bomb!==false&&(c.mode==="amrap"||c.mode==="ft");
+  const disp=TM?`<div id="tm-card" class="tmcard${bomb?" bombmode":""}${TM.done&&bomb?" boomed":""}"><div class="tmph" id="tm-ph">${TM.done?(bomb?"¡BOOM!":"Terminado"):""}</div>${bomb&&!TM.done?`<div class="bombwrap">${bombSVG()}</div>`:""}${TM.done&&bomb?`<div class="boomfx" aria-hidden="true"><i></i><i></i><i></i></div>`:""}<div class="tmbig${bomb&&!TM.done?" bombt":""}" id="tm-big">${TM.done?mmss((TM.end/1000)-(TM.plan.segs[0]&&TM.plan.segs[0].k==="prep"?TM.plan.segs[0].d:0)):"0:00"}</div><div class="tmsub" id="tm-sub">${TM.done?TM_MODES[TM.mode]+(TM.rounds.length?" · "+TM.rounds.length+" rondas":""):""}</div>${TM.done&&TM.quote?`<div class="tmquote">“${esc(TM.quote)}”</div>`:""}<div class="tmbar"><i id="tm-bar"></i></div></div>`:
+    `<div class="tmcard idle${bomb?" bombmode":""}"><div class="tmph">${esc(TM_MODES[c.mode])}</div>${bomb?`<div class="bombwrap">${bombSVG()}</div>`:""}<div class="tmbig${bomb?" bombt":""}">${c.mode==="ft"?"0:00":c.mode==="amrap"?mmss(c.amrap.min*60):c.mode==="emom"?mmss(c.emom.every):mmss(c.tabata.work)}</div><div class="tmsub">${c.mode==="ft"?(c.ft.cap?"Time cap "+c.ft.cap+" min":"Cuenta hacia arriba"):"Total "+mmss(plan.total-pre)}</div><div class="tmbar"><i></i></div></div>`;
   const ctrls=!TM?`<button class="btn pri tmgo" data-act="tm-start">Iniciar</button>`:TM.done?`<div class="row tmctl" style="gap:8px">${["amrap","ft","emom"].includes(TM.mode)?`<button class="btn pri" data-act="tm-log" style="flex:1">Anotar en el entreno de hoy</button>`:""}<button class="btn" data-act="tm-reset" style="flex:1">Nuevo timer</button></div>`:
     `<div class="row tmctl" style="gap:8px">${TM.paused?`<button class="btn pri" data-act="tm-start" style="flex:1">Seguir</button>`:`<button class="btn pri" data-act="tm-pause" style="flex:1">Pausa</button>`}${["amrap","ft"].includes(TM.mode)?`<button class="btn tmround" data-act="tm-round" style="flex:1.2">+1 ronda</button>`:""}${TM.mode==="ft"?`<button class="btn" data-act="tm-done">Terminé</button>`:""}<button class="btn" data-act="tm-reset" aria-label="Reiniciar">↺</button></div>`;
+  const fsb=`<button class="btn tmfsb" data-act="tm-full" aria-label="${S.ui.tmFull?"Salir de pantalla completa":"Pantalla completa"}">${S.ui.tmFull?"✕ Salir":"⛶ Pantalla completa"}</button>`;
+  if(S.ui.tmFull)return `<div class="tmfull">${fsb}${disp}${ctrls}${TM&&["amrap","ft"].includes(TM.mode)?`<div class="card row tmr" id="tm-rounds">${tmRoundsHTML()}</div>`:""}</div>`;
   return `<div class="stack">${hero("Timer","Reloj del WOD","AMRAP, For time, EMOM y Tabata con cuenta regresiva y sonido.",`<div class="chips-sel tmmodes">${Object.entries(TM_MODES).map(([k,v])=>`<button type="button" class="opt${c.mode===k?" on":""}" data-act="tm-mode" data-v="${k}" aria-pressed="${c.mode===k}"${run?" disabled":""}>${v}</button>`).join("")}</div>`)}
+   <div class="row" style="justify-content:flex-end;margin-bottom:-6px">${fsb}</div>
    ${disp}
    ${ctrls}
    ${TM&&["amrap","ft"].includes(TM.mode)?`<div class="card row tmr" id="tm-rounds">${tmRoundsHTML()}</div>`:""}
    ${run?"":`<div class="card stack"><div class="eyebrow">Configura ${esc(TM_MODES[c.mode])}</div><div class="tmgrid">${form}${n("prep","Cuenta previa",c.prep,"s",5,0,60)}</div>
     <label class="ql row" style="margin:0"><input type="checkbox" id="tm-minbeep"${c.minBeep?" checked":""}> Pitido cada minuto (AMRAP y For time)</label>
-    <p class="small muted" style="margin:0">${c.mode==="tabata"?"Tabata clásico: 20 s de trabajo y 10 s de descanso, 8 rondas (4 min).":c.mode==="emom"?"Cada intervalo empieza con un pitido largo; los últimos 3 segundos suenan cortos.":"Suena un pitido largo al partir, cortos en los últimos 3 segundos y una campana de ring al terminar."} Sube el volumen y quita el modo silencio del iPhone.</p></div>`}
+    ${c.mode==="amrap"||c.mode==="ft"?`<label class="ql row" style="margin:0"><input type="checkbox" id="tm-bomb"${c.bomb!==false?" checked":""}> 💣 Modo bomba: mecha que se consume, cuenta "3, 2, 1" con voz y explosión al final${c.mode==="ft"&&!c.ft.cap?" (la mecha se consume con el time cap)":""}</label>`:""}
+    <p class="small muted" style="margin:0">${c.mode==="tabata"?"Tabata clásico: 20 s de trabajo y 10 s de descanso, 8 rondas (4 min).":c.mode==="emom"?"Cada intervalo empieza con un pitido largo; los últimos 3 segundos suenan cortos.":(c.bomb!==false?"Suena un pitido largo al partir; al final, 3-2-1 con voz y una explosión.":"Suena un pitido largo al partir, cortos en los últimos 3 segundos y una campana de ring al terminar.")} Sube el volumen y quita el modo silencio del iPhone.</p></div>`}
   </div>`}
 
 /* ---------- Compartir el entreno como imagen PNG con fondo transparente (para Instagram) ---------- */
@@ -2341,6 +2394,7 @@ document.addEventListener("input",ev=>{const t=ev.target;
 document.addEventListener("change",ev=>{const t=ev.target;
   if(t.dataset.rf&&t.tagName==="SELECT"){const {s,b}=ctx(t);if(!s||!b)return;b.res=Object.assign({},b.res);if(t.dataset.rf==="t"){b.res.t=t.value;if(t.value!=="text"&&b.result&&!resStr(Object.assign({},b,{res:b.res})))b.res.note=b.result}else{b.res.t=resType(b);b.res[t.dataset.rf]=t.value}resSync(b);saveSess(s,0);render();return}
   if(t.id==="tm-minbeep"){tmCfg().minBeep=t.checked;tmSave();return}
+  if(t.id==="tm-bomb"){tmCfg().bomb=t.checked;tmSave();render();return}
   if(t.dataset.actShres){const o=S.ui.shareImg;if(o){o.res=t.checked;o.blob=null;const sx=S.sessions[o.sid];render();if(sx)setTimeout(()=>sharePreview(sx),20)}return}
   if(t.dataset.actMove){const x=S.sessions[t.closest("[data-sid]").dataset.sid];if(!x||!t.value||t.value===x.date)return;const od=x.date;x.date=t.value;if(x.slot){x.slot=null;x.title=x.title.replace(/^(Mañana|Tarde) · /,"")}saveSess(x,0);toast("Sesión movida al "+dlong(x.date)+".");if(x.planId)setTimeout(()=>{afterPlanChange(x,od);render()},30);render();return}
   if(t.dataset.g){const v=t.dataset.g==="prog"?t.value:num(t.value);if(t.dataset.g==="prog"){S.ui.prog=v;render();return}S.settings[t.dataset.g]=v;saveSettings();saveLocal();render();return}
@@ -2451,6 +2505,7 @@ document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]")
     case "tm-inc":case "tm-dec":{const c=tmCfg();const k=btn.dataset.k.split(".");const o=k.length>1?c[k[0]]:c;const f=k[k.length-1];const st=+btn.dataset.st;let v=(+o[f]||0)+(act==="tm-inc"?st:-st);
       v=act==="tm-inc"?Math.min(+btn.dataset.max,v):Math.max(+btn.dataset.min,v);o[f]=v;tmSave();render();break}
     case "tm-start":tmStart();break;
+    case "tm-full":tmFull(!S.ui.tmFull);break;
     case "tm-pause":tmPause();break;
     case "tm-reset":tmReset();break;
     case "tm-round":tmRound();break;

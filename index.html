@@ -528,7 +528,24 @@ function parseEmom(l){
 const MIN_RE=/^(?:min(?:uto|ute)?\s*(\d+)|(\d+)\s*(?:st|nd|rd|th|°|º)?\s*min\w*)\s*[:.\-)]?\s*(.*)$/i;
 function applyEmom(g){if(!g||!g.exs.length)return;const alt=g.alt||g.exs.some(e=>e._min);const n=alt?g.exs.length:1;const per=Math.max(1,Math.floor(g.rounds/n));
   g.exs.forEach((ex,i)=>{ex.scheme=g.label+(alt&&n>1?" · min "+(ex._min||i+1)+" de "+n:"");delete ex._min;for(const st of ex.sets)st.sets=per})}
+/* ---------- Limpieza de capturas: deja solo el entrenamiento (sin barra de estado, app, box, fechas ni botones) ---------- */
+const NOISE_RES=[/^\d{1,2}:\d{2}(\s+[^A-Za-zÁÉÍÓÚáéíóúñ\s]*[A-Za-z]{0,2}[^A-Za-zÁÉÍÓÚáéíóúñ\s]*){0,4}$/,/\b(pukiebook|wodify|boxmagic|smartbox|sugarwod|btwb|beyond the whiteboard|wodup|trainheroic|zen ?planner|mindbody|aimharder|crossfit app|virtuagym|glofox)\b/i,
+  /^\W*\d*\s*(programa|program|track|clase|class|coach|horario|sede|reserva)\s*:/i,/\b(cargar resultados?|log result|agregar pr|add pr|ver m[aá]s|see more|realizar|reservar|check[- ]?in|leaderboard|ver ranking)\b/i,
+  /^\W*(comentarios|comments|ranking|resultados|results|compartir|share|guardar|save|realizar|done|empezar|start)\W*$/i,/\b(comentarios|comments)\b.*\b(ranking|pr)\b/i,
+  /^[<>\s]*((lun|mar|mi[eé]|jue|vie|s[aá]b|dom|mon|tue|wed|thu|fri|sat|sun)\w*\.?\s*){2,}[<>\s]*$/i,/^\s*[<‹«]\s*(\d{1,2}\s+){1,6}\d{1,2}\s*[>›»]?\s*$/,
+  /^(wod|entreno|entrenamiento|workout|training|sesi[oó]n)\s+(del?\s+)?\d{1,2}\s+(de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec)\w*\.?(\s+(de\s+)?\d{4})?$/i,
+  /^(crossfit|hyrox|halterofilia|weightlifting|gymnastics|open gym|endurance|funcional|kids|teens)\s*[v>^˅⌄]?$/i,/^\W{1,3}$/];
+const isNoise=l=>!hasSig(l)&&NOISE_RES.some(r=>r.test(l));
+const hasSig=l=>/\d+\s*[x×]\s*\d+|\d+\s*%|\b\d+(\s*[-–]\s*\d+){2,}|\b(amrap|emom|e\d+mom|every|for time|por tiempo|rounds?|rondas?|tabata|max(imo)?\s*reps?|sets?|series|reps?|cal|metros|\d+\s*m\b|\d+\s*km\b)\b/i.test(l);
+function wodClean(txt){const L=String(txt||"").split(/\r?\n/).map(l=>l.trim());
+  // quita el ruido de la app y, si había ruido al comienzo, todo lo previo al primer ejercicio
+  const first=L.findIndex(l=>l&&!isNoise(l)&&hasSig(l));let start=0;
+  if(first>0&&L.slice(0,first).some(l=>l&&isNoise(l))){start=first;let k=first-1,took=0;
+    while(k>=0&&took<3){const l=L[k];if(!l){k--;continue}if(isNoise(l))break;const hdr=/^[A-Z]\s*[.)]\s+\S/.test(l)||SEC_RE.test(l);if(took>0&&!hdr&&!/^[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(l))break;start=k;took++;k--;if(hdr){while(k>=0&&!L[k])k--;if(k>=0&&!isNoise(L[k])&&(/^[A-Z]\s*[.)]\s+\S/.test(L[k])||SEC_RE.test(L[k])))start=k;break}}}
+  return L.slice(start).filter(l=>!l||!isNoise(l)).join("\n").replace(/\n{3,}/g,"\n\n").trim()}
+
 function parseText(txt,title){
+  txt=wodClean(txt);
   const s=newSession(title||"Entreno");let blk=null,ex=null,emom=null,gap=false,lastName=null,prevL=null;
   const closeEmom=()=>{applyEmom(emom);emom=null};
   const nb=l=>{closeEmom();blk=mkBlock(l);s.blocks.push(blk);ex=null;lastName=null};
@@ -931,6 +948,7 @@ const AI_PROMPT=`Transcribe el entrenamiento que aparece en la(s) imagen(es): pu
    "exercises": [{"name": "Power snatch", "rmBase": "Power snatch", "scheme": "", "pattern": "olimpico|sentadilla|bisagra|empuje-vertical|empuje-horizontal|traccion|unilateral|core|acarreo|monoestructural|otro",
      "sets": [{"pct": 50, "sets": 1, "reps": "4", "note": "", "kg": null}]}]}]}
 Reglas:
+- Transcribe SOLO el entrenamiento: secciones, ejercicios y sus series. Ignora la barra de estado (hora, batería), el nombre de la app o del box, "Programa: …", selectores de fecha y días, el título con la fecha, categorías vacías o colapsadas (p. ej. "Crossfit" sin contenido) y botones como Cargar resultado, Comentarios, Ranking, Agregar PR o Realizar.
 - "50% 4" → {"pct":50,"sets":1,"reps":"4"}. "85% 3x2" → {"pct":85,"sets":3,"reps":"2"}. "3x8" sin % → {"pct":null,"sets":3,"reps":"8"}.
 - "85% max reps unbroken" → {"pct":85,"sets":1,"reps":"max","note":"unbroken"}. "60% 3x1 + Max reps" → dos entradas: {"pct":60,"sets":3,"reps":"1"} y {"pct":60,"sets":1,"reps":"max"}.
 - Una línea de % suelta después de un ejercicio pertenece a ese mismo ejercicio.
@@ -974,7 +992,7 @@ async function ocrShots(files){const list=[...files].slice(0,4);S.ui.reading={ur
     for(const k of ["workerPath","corePath","langPath"])if(OCR_CFG[k])opts[k]=OCR_CFG[k];
     worker=await T.createWorker(["spa","eng"],1,opts);OCR.worker=worker;let out=[];
     for(let i=0;i<list.length;i++){if(OCR.stop)break;upd("Leyendo foto "+(i+1)+" de "+list.length+"…");const c=await ocrPrep(list[i]);const r=await worker.recognize(c);out.push(ocrClean(r.data.text||""))}
-    if(OCR.stop)return;const txt=out.filter(Boolean).join("\n\n");
+    if(OCR.stop)return;const txt=wodClean(out.filter(Boolean).join("\n\n").split("\n").map(l=>l.split(" ").length>=3&&/\s[AvV^>]$/.test(l)&&!/\b(parte|part|bloque|block|sesi[oó]n|day|d[ií]a)\s+[A-Z]$/i.test(l)?l.slice(0,-2):l).join("\n"));
     if(!txt.trim()){toast("No encontré texto en la foto. Prueba con más luz, de frente y más cerca.");return}
     S.ui.paste=true;S.ui.scan=false;S.ui.pasteText=txt;S.ui.ocrDone=true;toast("Revisa el texto leído y toca Convertir.")}
   catch(e){if(!OCR.stop)toast("No pude leer la foto aquí (la primera vez necesita internet). Usa Escanear texto o Pegar texto.")}
@@ -1993,7 +2011,7 @@ function importPanel(compact){
   const paste=S.ui.paste?`<div class="card stack"><label for="pastebox" class="eyebrow">${S.ui.scan?"Escanea la pizarra o el papel":"Pega el texto del entreno"}</label>${S.ui.scan?`<ol class="small" style="margin:0;padding-left:18px"><li>Toca el cuadro de abajo y luego el ícono <b>Escanear texto</b> del teclado (o mantén presionado el cuadro › Escanear texto).</li><li>Apunta la cámara a la pizarra; cuando el texto se marque en amarillo, toca <b>Insertar</b>.</li><li>Revisa y toca Convertir. Funciona sin internet (iPhone XS o más nuevo).</li></ol>`:""}${S.ui.ocrDone?`<p class="small" style="margin:0">Texto leído de tu foto. Corrige lo que haya salido mal (números o nombres) y toca <b>Convertir</b>.</p>`:""}<textarea id="pastebox" rows="${S.ui.ocrDone?12:8}" placeholder="B. Strength&#10;Power snatch&#10;50% 4&#10;60% 3&#10;…">${esc(S.ui.pasteText||"")}</textarea><div class="row"><button class="btn pri" data-act="paste-go">Convertir</button><button class="btn" data-act="paste-x">Cancelar</button></div><p class="small muted" style="margin:0">Se entiende el formato habitual de las apps de box: una línea por serie con % y repeticiones (50% 4, 85% 3x2, 3x8, 85% max reps).</p></div>`:"";
   return `<div class="stack">${compact?"":`<div><div class="eyebrow">${esc(dlong(S.ui.day))}</div><h1>¿Qué toca ${esc(dayName(S.ui.day)==="hoy"?"hoy":dayName(S.ui.day)==="mañana"?"mañana":dayName(S.ui.day)==="ayer"?"ayer":"este día")}?</h1></div>`}
    <div class="import">
-     <label class="btn pri wide" for="cam" role="button">${ICON.cam}Tomar foto</label><label class="btn" for="shot" role="button">${ICON.img}Desde captura o galería</label>${imgOK?"":`<button class="btn" data-act="scan">${ICON.txt}Escanear texto (iPhone)</button>`}
+     <label class="btn pri wide" for="cam" role="button">${ICON.cam}Tomar foto</label><label class="btn" for="shot" role="button">${ICON.img}Desde captura o galería</label>
      <button class="btn" data-act="paste">${ICON.txt}Pegar texto</button>
      <button class="btn${imgOK?" wide":""}" data-act="new">${ICON.plus}Entreno vacío</button>
    </div>

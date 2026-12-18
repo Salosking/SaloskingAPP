@@ -265,6 +265,8 @@ body.resting #app{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!i
 .rmhit{padding:6px 0;border-top:1px solid var(--line,#e3e8ef)}.rmhit:first-child{border-top:0}.rmvia{margin:0 4px -6px}
 .cxlist{grid-column:2/-1;margin:2px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.cxlist li{font-size:13px;background:var(--card,#fff);border:1px solid var(--line,#dfe5ee);border-radius:8px;padding:3px 8px}.cxlist li b{color:var(--brand,#1884FA);margin-right:2px}
 .set.cx .sr{grid-column:3/5;justify-self:start}.set.cx .calc{display:none}.set.cx .sr input[data-f=reps]{width:auto!important;min-width:7em}
+.vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;border:0!important;opacity:0}
+label.btn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .likert{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lk{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px;min-height:58px;color:var(--fg);font-size:11px;font-weight:600;line-height:1.15;text-align:center;-webkit-tap-highlight-color:transparent}.lk b{font-family:var(--display);font-size:20px}.lk.on{color:#fff;border-color:transparent}.lk1.on{background:#3BCBFF;color:#04223D}.lk2.on{background:#22A4FB}.lk3.on{background:#4BC022}.lk4.on{background:#1884FA}.lk5.on{background:#727272}
 .ladder-l{display:flex;justify-content:space-between;margin-top:-6px}
 .pu-grid label small{font-size:11px;font-weight:500}
@@ -403,8 +405,8 @@ input[type=text],input[type=number],input[type=date],input:not([type]),select,te
   <a href="#progreso" data-tab="progreso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progreso</a>
 </div></nav>
 
-<input type="file" id="shot" accept="image/*" multiple hidden>
-<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="shot" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
+<input type="file" id="cam" accept="image/*" capture="environment" class="vh" tabindex="-1" aria-hidden="true">
 <input type="file" id="shbg" accept="image/*" hidden>
 <input type="file" id="bkfile" accept="application/json,.json" hidden>
 
@@ -953,9 +955,35 @@ const aiErr=e=>({not_granted:"No se dio permiso para usar Claude en esta página
 async function shrinkImg(f){try{if(!f||f.size<1.5e6||!window.createImageBitmap)return f;const bm=await createImageBitmap(f);const k=Math.min(1,2000/Math.max(bm.width,bm.height));
   const cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
   const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.85));return b?new File([b],"foto.jpg",{type:"image/jpeg"}):f}catch(e){return f}}
+/* ---------- Lectura de fotos en el teléfono (sin Claude): OCR con Tesseract.js, se carga solo al usarlo ---------- */
+let OCR=null;
+const OCR_CFG=Object.assign({src:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"},window.SALOS_TESS||{});
+function ocrLib(){if(window.Tesseract)return Promise.resolve(window.Tesseract);return new Promise((ok,ko)=>{const s=document.createElement("script");s.src=OCR_CFG.src;s.async=true;s.onload=()=>window.Tesseract?ok(window.Tesseract):ko(new Error("sin OCR"));s.onerror=()=>ko(new Error("sin OCR"));document.head.appendChild(s)})}
+async function ocrPrep(f){const bm=await createImageBitmap(f);const k=Math.min(1,2200/Math.max(bm.width,bm.height));const w=Math.round(bm.width*k),h=Math.round(bm.height*k);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(bm,0,0,w,h);const im=x.getImageData(0,0,w,h),d=im.data;
+  let lo=255,hi=0;const g=new Uint8ClampedArray(w*h);for(let i=0,j=0;i<d.length;i+=4,j++){const v=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];g[j]=v}
+  const hist=new Uint32Array(256);g.forEach(v=>hist[v|0]++);let acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>g.length*0.02){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>g.length*0.02){hi=v;break}}
+  let mean=0;g.forEach(v=>mean+=v);mean/=g.length;const inv=mean<110;const sc=255/Math.max(30,hi-lo);
+  for(let i=0,j=0;i<d.length;i+=4,j++){let v=(g[j]-lo)*sc;if(inv)v=255-v;v=Math.max(0,Math.min(255,v));d[i]=d[i+1]=d[i+2]=v}
+  x.putImageData(im,0,0);return c}
+function ocrClean(t){return t.split(/\r?\n/).map(l=>l.replace(/[|¦]/g,"").replace(/[‘’`´]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g," ").replace(/(\d)\s*[xX×]\s*(\d)/g,"$1x$2").replace(/(\d)\s*%/g,"$1%").replace(/\bO(?=\d)/g,"0").replace(/(\d)O\b/g,"$10").trim()).filter(l=>l&&/[A-Za-z0-9]/.test(l)).join("\n")}
+async function ocrShots(files){const list=[...files].slice(0,4);S.ui.reading={urls:list.map(f=>URL.createObjectURL(f)),ocr:true};render();
+  let worker=null;OCR={stop:false};const upd=(t)=>{const el=document.getElementById("ocr-st");if(el)el.textContent=t};
+  try{const T=await ocrLib();if(OCR.stop)return;upd("Preparando el lector (la primera vez descarga ~4 MB)…");
+    const opts={logger:m=>{if(m.status==="recognizing text")upd("Leyendo el texto… "+Math.round((m.progress||0)*100)+"%");else if(/loading|initializ/.test(m.status||""))upd("Preparando el lector… "+Math.round((m.progress||0)*100)+"%")}};
+    for(const k of ["workerPath","corePath","langPath"])if(OCR_CFG[k])opts[k]=OCR_CFG[k];
+    worker=await T.createWorker(["spa","eng"],1,opts);OCR.worker=worker;let out=[];
+    for(let i=0;i<list.length;i++){if(OCR.stop)break;upd("Leyendo foto "+(i+1)+" de "+list.length+"…");const c=await ocrPrep(list[i]);const r=await worker.recognize(c);out.push(ocrClean(r.data.text||""))}
+    if(OCR.stop)return;const txt=out.filter(Boolean).join("\n\n");
+    if(!txt.trim()){toast("No encontré texto en la foto. Prueba con más luz, de frente y más cerca.");return}
+    S.ui.paste=true;S.ui.scan=false;S.ui.pasteText=txt;S.ui.ocrDone=true;toast("Revisa el texto leído y toca Convertir.")}
+  catch(e){if(!OCR.stop)toast("No pude leer la foto aquí (la primera vez necesita internet). Usa Escanear texto o Pegar texto.")}
+  finally{try{worker&&worker.terminate()}catch(e){}(S.ui.reading?.urls||[]).forEach(u=>URL.revokeObjectURL(u));S.ui.reading=null;OCR=null;render();
+    if(S.ui.paste)setTimeout(()=>{const b=$("#pastebox");if(b)b.scrollIntoView({block:"center"})},40)}}
+
 async function readShots(files){
   if(!files||!files.length)return;
-  if(!sample||!imgOK){toast("La lectura de capturas funciona al abrir esta app dentro de Claude. Usa Pegar texto.");return}
+  if(!sample||!imgOK){if(window.createImageBitmap)return ocrShots(await Promise.all([...files].slice(0,4).map(shrinkImg)));toast("Este navegador no puede leer fotos. Usa Pegar texto.");return}
   const max=(S.ui.imgMax||4);const list=await Promise.all([...files].slice(0,max).map(shrinkImg));
   S.ui.reading={urls:list.map(f=>URL.createObjectURL(f))};render();
   aiCtl=new AbortController();
@@ -1961,15 +1989,15 @@ function weekStrip(){const day=S.ui.day;const d=new Date(day+"T12:00");const mon
    <div class="days">${days.map(iso=>{const dd=new Date(iso+"T12:00");return `<button class="dayb${iso===day?" sel":""}${iso===todayISO()?" today":""}" data-act="day" data-v="${iso}" aria-pressed="${iso===day}" aria-label="${esc(dlong(iso))}"><span>${esc(dd.toLocaleDateString("es",{weekday:"short"}).slice(0,2))}</span><b>${dd.getDate()}</b><i class="${has.has(iso)?"on":""}"></i></button>`}).join("")}</div></div>`}
 function importPanel(compact){
   const r=S.ui.reading;
-  if(r)return `<div class="card stack"><div class="status"><span class="spin"></span><span>Leyendo tu imagen con Claude. Suele tardar entre 10 y 40 segundos.</span></div>${r.urls.length?`<div class="thumbs">${r.urls.map(u=>`<img src="${esc(u)}" alt="Captura enviada">`).join("")}</div>`:""}<div><button class="btn sm" data-act="ai-stop">Cancelar</button></div></div>`;
-  const paste=S.ui.paste?`<div class="card stack"><label for="pastebox" class="eyebrow">${S.ui.scan?"Escanea la pizarra o el papel":"Pega el texto del entreno"}</label>${S.ui.scan?`<ol class="small" style="margin:0;padding-left:18px"><li>Toca el cuadro de abajo y luego el ícono <b>Escanear texto</b> del teclado (o mantén presionado el cuadro › Escanear texto).</li><li>Apunta la cámara a la pizarra; cuando el texto se marque en amarillo, toca <b>Insertar</b>.</li><li>Revisa y toca Convertir. Funciona sin internet (iPhone XS o más nuevo).</li></ol>`:""}<textarea id="pastebox" rows="8" placeholder="B. Strength&#10;Power snatch&#10;50% 4&#10;60% 3&#10;…"></textarea><div class="row"><button class="btn pri" data-act="paste-go">Convertir</button><button class="btn" data-act="paste-x">Cancelar</button></div><p class="small muted" style="margin:0">Se entiende el formato habitual de las apps de box: una línea por serie con % y repeticiones (50% 4, 85% 3x2, 3x8, 85% max reps).</p></div>`:"";
+  if(r)return `<div class="card stack"><div class="status"><span class="spin"></span><span id="ocr-st">${r.ocr?"Leyendo la foto en tu teléfono…":"Leyendo tu imagen con Claude. Suele tardar entre 10 y 40 segundos."}</span></div>${r.urls.length?`<div class="thumbs">${r.urls.map(u=>`<img src="${esc(u)}" alt="Captura enviada">`).join("")}</div>`:""}<div><button class="btn sm" data-act="ai-stop">Cancelar</button></div></div>`;
+  const paste=S.ui.paste?`<div class="card stack"><label for="pastebox" class="eyebrow">${S.ui.scan?"Escanea la pizarra o el papel":"Pega el texto del entreno"}</label>${S.ui.scan?`<ol class="small" style="margin:0;padding-left:18px"><li>Toca el cuadro de abajo y luego el ícono <b>Escanear texto</b> del teclado (o mantén presionado el cuadro › Escanear texto).</li><li>Apunta la cámara a la pizarra; cuando el texto se marque en amarillo, toca <b>Insertar</b>.</li><li>Revisa y toca Convertir. Funciona sin internet (iPhone XS o más nuevo).</li></ol>`:""}${S.ui.ocrDone?`<p class="small" style="margin:0">Texto leído de tu foto. Corrige lo que haya salido mal (números o nombres) y toca <b>Convertir</b>.</p>`:""}<textarea id="pastebox" rows="${S.ui.ocrDone?12:8}" placeholder="B. Strength&#10;Power snatch&#10;50% 4&#10;60% 3&#10;…">${esc(S.ui.pasteText||"")}</textarea><div class="row"><button class="btn pri" data-act="paste-go">Convertir</button><button class="btn" data-act="paste-x">Cancelar</button></div><p class="small muted" style="margin:0">Se entiende el formato habitual de las apps de box: una línea por serie con % y repeticiones (50% 4, 85% 3x2, 3x8, 85% max reps).</p></div>`:"";
   return `<div class="stack">${compact?"":`<div><div class="eyebrow">${esc(dlong(S.ui.day))}</div><h1>¿Qué toca ${esc(dayName(S.ui.day)==="hoy"?"hoy":dayName(S.ui.day)==="mañana"?"mañana":dayName(S.ui.day)==="ayer"?"ayer":"este día")}?</h1></div>`}
    <div class="import">
-     ${imgOK?`<button class="btn pri wide" data-act="cam">${ICON.cam}Tomar foto</button><button class="btn" data-act="shot">${ICON.img}Desde captura o galería</button>`:`<button class="btn pri wide" data-act="scan">${ICON.cam}Escanear con la cámara</button>`}
+     <label class="btn pri wide" for="cam" role="button">${ICON.cam}Tomar foto</label><label class="btn" for="shot" role="button">${ICON.img}Desde captura o galería</label>${imgOK?"":`<button class="btn" data-act="scan">${ICON.txt}Escanear texto (iPhone)</button>`}
      <button class="btn" data-act="paste">${ICON.txt}Pegar texto</button>
      <button class="btn${imgOK?" wide":""}" data-act="new">${ICON.plus}Entreno vacío</button>
    </div>
-   ${!imgOK&&sample===false&&!S.ui.paste?`<div class="banner"><b>¿Tienes una captura?</b><span>En el iPhone ábrela en Fotos, mantén presionado el texto (Texto en vivo), toca Seleccionar todo y Copiar. Luego toca Pegar texto aquí: la app arma los bloques, series, % y EMOM sola, sin internet.</span></div>`:""}
+   ${!imgOK&&sample===false&&!S.ui.paste?`<div class="banner"><b>Foto de la pizarra o captura</b><span>Toca Tomar foto o elige una captura: la app lee el texto en tu teléfono y te lo muestra para corregirlo antes de crear el entreno. La primera vez descarga el lector (~4 MB). Funciona mejor con buena luz, de frente y letra clara.</span></div>`:""}
    ${paste}</div>`}
 
 const hero=(eb,title,sub,extra)=>`<section class="hero">${eb?`<div class="eyebrow">${eb}</div>`:""}<h1>${title}</h1>${sub?`<p>${sub}</p>`:""}${extra||""}</section>`;
@@ -1981,7 +2009,7 @@ function viewHoy(){
   if(!s)return `<div class="stack">${hero(esc(dlong(S.ui.day)),esc(hoyTitle()),"",weekStrip())}${list.length?`<div class="stack"><div class="eyebrow">Entrenos del ${esc(dlong(S.ui.day))}</div><div class="list">${list.map(itemHTML).join("")}</div></div><div class="eyebrow">Agregar otro</div>`:""}${importPanel(true)}</div>`;
   S.openId=s.id;
   return `<div class="stack">${hero(esc(dlong(S.ui.day)),esc(S.demo?"Así se ve tu entreno":hoyTitle()),"",S.demo?"":weekStrip())}${S.demo?`<div class="banner"><b>Esto es un ejemplo hecho con tu captura.</b><span>Los RM de ejemplo (70, 95 y 62,5 kg) no son tuyos. Carga tu propio entreno o usa este y anota tus RM.</span><div class="row"><button class="btn sm pri" data-act="use-demo" data-id="${esc(s.id)}">Usar este entreno</button><button class="btn sm" data-act="clear-demo">Empezar vacío</button></div></div>`:""}
-   ${S.demo?"":`<div class="row" style="justify-content:space-between"><button class="btn ghost sm" data-act="close">${list.length>1?"‹ Entrenos del día":"+ Agregar otro entreno este día"}</button>${imgOK?`<button class="btn sm" data-act="shot">${ICON.cam}Otra captura</button>`:""}</div>`}
+   ${S.demo?"":`<div class="row" style="justify-content:space-between"><button class="btn ghost sm" data-act="close">${list.length>1?"‹ Entrenos del día":"+ Agregar otro entreno este día"}</button><label class="btn sm" for="shot" role="button">${ICON.cam}Otra captura</label></div>`}
    ${sessHTML(s)}</div>`}
 
 function sessHTML(s){
@@ -2316,13 +2344,13 @@ document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]")
   const re=()=>{if(s)saveSess(s,0);render()};
   switch(act){
     case "shot":$("#shot").click();break;
-    case "ai-stop":aiCtl&&aiCtl.abort();break;
+    case "ai-stop":aiCtl&&aiCtl.abort();if(OCR){OCR.stop=true;try{OCR.worker&&OCR.worker.terminate()}catch(e){}(S.ui.reading?.urls||[]).forEach(u=>URL.revokeObjectURL(u));S.ui.reading=null;OCR=null;render()}break;
     case "cam":$("#cam").click();break;
     case "scan":S.ui.paste=true;S.ui.scan=true;render();setTimeout(()=>$("#pastebox")&&$("#pastebox").focus(),30);break;
     case "paste":S.ui.paste=true;S.ui.scan=false;render();setTimeout(()=>$("#pastebox")&&$("#pastebox").focus(),30);break;
-    case "paste-x":S.ui.paste=false;render();break;
+    case "paste-x":S.ui.paste=false;S.ui.pasteText="";S.ui.ocrDone=false;render();break;
     case "paste-go":{const txt=$("#pastebox").value.trim();if(!txt){toast("Pega primero el texto del entreno.");return}
-      if(S.demo)exitDemo();const ns=parseText(txt,"Entreno");S.ui.stay=false;S.sessions[ns.id]=ns;S.openId=ns.id;S.ui.paste=false;saveSess(ns,0);render();toast("Entreno guardado para el "+dlong(ns.date)+".");break}
+      if(S.demo)exitDemo();const ns=parseText(txt,"Entreno");S.ui.stay=false;S.sessions[ns.id]=ns;S.openId=ns.id;S.ui.paste=false;S.ui.pasteText="";S.ui.ocrDone=false;saveSess(ns,0);render();toast("Entreno guardado para el "+dlong(ns.date)+".");break}
     case "new":{if(S.demo)exitDemo();S.ui.stay=false;const ns=newSession("Entreno");const bk=mkBlock("A. Fuerza","fuerza");bk.exercises.push(mkEx("Back squat",null,null,[mkSet(70,1,"5")]));ns.blocks.push(bk);S.sessions[ns.id]=ns;S.openId=ns.id;saveSess(ns,0);render();break}
     case "use-demo":exitDemo(btn.dataset.id);render();toast("Listo. Anota tus RM en cada ejercicio.");break;
     case "clear-demo":exitDemo();render();break;

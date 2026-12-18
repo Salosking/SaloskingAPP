@@ -258,6 +258,13 @@ body.resting #app{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))!i
 .bwk{grid-column:1/3;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#6b7280)}.bwv{font-size:14px}
 .bwdots{display:flex;gap:3px;align-items:center}.bwdots i{width:8px;height:8px;border-radius:50%;background:#d5dde8}.bwdots i.on{background:#6FD227}.bwdots i.cur{background:#1884FA;box-shadow:0 0 0 2px rgba(24,132,250,.25)}
 .bw-grid{display:grid;grid-template-columns:1fr;gap:10px}.bw-grid select{width:100%;font-size:16px}
+.rmsearch{position:relative;display:flex;align-items:center}.rmsearch svg{position:absolute;left:14px;width:18px;height:18px;color:var(--muted,#6b7280);pointer-events:none}
+.rmsearch input{width:100%;font-size:16px;padding:13px 42px 13px 42px;border-radius:14px;border:1px solid var(--line,#dfe5ee);background:var(--card,#fff);-webkit-appearance:none;appearance:none}
+.rmsearch input::-webkit-search-cancel-button{display:none}.rmsearch .x{position:absolute;right:8px}
+#rm-list[hidden],#rm-res[hidden]{display:none!important}
+.rmhit{padding:6px 0;border-top:1px solid var(--line,#e3e8ef)}.rmhit:first-child{border-top:0}.rmvia{margin:0 4px -6px}
+.cxlist{grid-column:2/-1;margin:2px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.cxlist li{font-size:13px;background:var(--card,#fff);border:1px solid var(--line,#dfe5ee);border-radius:8px;padding:3px 8px}.cxlist li b{color:var(--brand,#1884FA);margin-right:2px}
+.set.cx .sr{grid-column:3/5;justify-self:start}.set.cx .calc{display:none}.set.cx .sr input[data-f=reps]{width:auto!important;min-width:7em}
 .likert{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lk{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px;min-height:58px;color:var(--fg);font-size:11px;font-weight:600;line-height:1.15;text-align:center;-webkit-tap-highlight-color:transparent}.lk b{font-family:var(--display);font-size:20px}.lk.on{color:#fff;border-color:transparent}.lk1.on{background:#3BCBFF;color:#04223D}.lk2.on{background:#22A4FB}.lk3.on{background:#4BC022}.lk4.on{background:#1884FA}.lk5.on{background:#727272}
 .ladder-l{display:flex;justify-content:space-between;margin-top:-6px}
 .pu-grid label small{font-size:11px;font-weight:500}
@@ -484,8 +491,11 @@ function parseSetLine(line,name,kind){
     const ns=mm[3].split(/\s*[-–]\s*/).map(Number);if(ns.every(n=>n>=1&&n<=30)){
       const pct=mm[1]!=null?num(mm[1]):mm[4]!=null?num(mm[4]):null,kg=mm[2]!=null?num(mm[2]):mm[5]!=null?num(mm[5]):null;const out=[];
       ns.forEach(n=>{const l=out[out.length-1];if(l&&l.reps===String(n))l.sets++;else out.push(mkSet(pct,1,n,mm[6]||"",kg))});return out}}
-  if(mv.length>=2&&(mm=line.match(/^(?:(\d{1,3}(?:[.,]\d+)?)\s*%|(\d+(?:[.,]\d+)?)\s*kg)?\s*(?:(\d+)\s*[x×]\s*)?\(?\s*(\d+(?:\s*\+\s*\d+)+)\s*\)?\s*(.*)$/i))){
-    const reps=mm[4].replace(/\s+/g,"");const ns=reps.split("+");const desc=ns.length===mv.length?ns.map((n,i)=>n+" "+mv[i]).join(" + "):"";
+  const RT="(?:\\d+|m[aá]x(?:imo)?(?:\\s*reps?)?|amrap)";
+  if(mv.length>=2&&(mm=line.match(new RegExp("^(?:(\\d{1,3}(?:[.,]\\d+)?)\\s*%|(\\d+(?:[.,]\\d+)?)\\s*kg)?\\s*(?:(\\d+)\\s*[x×]\\s*)?\\(?\\s*("+RT+"(?:\\s*\\+\\s*"+RT+")+)\\s*\\)?\\s*(.*)$","i")))){
+    const ns=mm[4].split(/\s*\+\s*/).map(x=>/^\d+$/.test(x)?x:"máx");const reps=ns.join("+");
+    const olymp=mv.some(m=>/clean|jerk|snatch|cargada|arranque|envi[oó]n|overhead squat/i.test(m));
+    const desc=ns.length===mv.length?(olymp?ns.map((n,i)=>n+" "+mv[i]).join(" + "):(mv.length===2?"Superserie":mv.length===3?"Triserie":"Circuito")+" · sin pausa entre ejercicios, descansa al final de la vuelta"):"";
     return [mkSet(mm[1]!=null?num(mm[1]):null,mm[3]?parseInt(mm[3]):1,reps,[desc,mm[5]].filter(Boolean).join(" · "),mm[2]!=null?num(mm[2]):null)]}
   // "3 reps @ 80%", "3 @ 80%", "3x3 @ 80%", "5 @ 60 kg"
   if((mm=line.match(/^(?:(\d+)\s*[x×]\s*)?(\d+|max)\s*(?:reps?|rep)?\s*@\s*(\d+(?:[.,]\d+)?)\s*(%|kg)\s*(.*)$/i))){
@@ -517,7 +527,7 @@ const MIN_RE=/^(?:min(?:uto|ute)?\s*(\d+)|(\d+)\s*(?:st|nd|rd|th|°|º)?\s*min\w
 function applyEmom(g){if(!g||!g.exs.length)return;const alt=g.alt||g.exs.some(e=>e._min);const n=alt?g.exs.length:1;const per=Math.max(1,Math.floor(g.rounds/n));
   g.exs.forEach((ex,i)=>{ex.scheme=g.label+(alt&&n>1?" · min "+(ex._min||i+1)+" de "+n:"");delete ex._min;for(const st of ex.sets)st.sets=per})}
 function parseText(txt,title){
-  const s=newSession(title||"Entreno");let blk=null,ex=null,emom=null,gap=false,lastName=null;
+  const s=newSession(title||"Entreno");let blk=null,ex=null,emom=null,gap=false,lastName=null,prevL=null;
   const closeEmom=()=>{applyEmom(emom);emom=null};
   const nb=l=>{closeEmom();blk=mkBlock(l);s.blocks.push(blk);ex=null;lastName=null};
   const addText=l=>{blk.text+=(blk.text?"\n":"")+l};
@@ -525,7 +535,7 @@ function parseText(txt,title){
   for(let raw of txt.split(/\r?\n/)){
     const l=raw.replace(/^[\s•·▪●\-*]+/,"").trim();
     if(!l){gap=true;if(blk&&blk.kind==="fuerza"&&ex&&ex.sets.length&&!emom)ex=null;continue}
-    const wasGap=gap;gap=false;
+    const wasGap=gap;gap=false;const pl=prevL;prevL=l;
     if(/^[A-Z]\s*[.)]\s+\S/.test(l)||(l.length<=48&&!/^\d/.test(l)&&SEC_RE.test(l))){
       if(blk&&!blk.text&&!blk.exercises.length&&!emom&&!/^[A-Z]\s*[.)]\s+\S/.test(l)&&l.split(/\s+/).length<=3&&(guessKind(l)===blk.kind||blk.kind==="calentamiento"&&/mobility|movilidad|activaci/i.test(l)))continue;
       nb(l);continue}
@@ -549,9 +559,10 @@ function parseText(txt,title){
         const nm=parts.map(x=>cap(x[2].trim())).join(" + ");newEx(nm);ex.sets.push(mkSet(pct,1,parts.map(x=>x[1]).join("+"),parts.length>1?parts.map(x=>x[1]+" "+cap(x[2].trim())).join(" + "):"",kg));continue}
       if((mm=body.match(/^([a-zA-ZÁÉÍÓÚáéíóúñÑ].*?)\s+(?:x\s*)?(\d{1,2})\s*(?:reps?|repeticiones)?$/i))&&/[a-z]{3}/i.test(mm[1])){newEx(cap(mm[1]));ex.sets.push(mkSet(pct,1,mm[2],"",kg));continue}}
     // after a pause, a new exercise name ends the EMOM group
-    const sets=parseSetLine(l,ex?ex.name:(lastName||((blk.exercises[blk.exercises.length-1]||{}).name)),blk.kind);
+    const fresh=!!(lastName&&lastName===pl&&blk.kind!=="fuerza"&&!emom);
+    const sets=parseSetLine(l,fresh?lastName:ex?ex.name:(lastName||((blk.exercises[blk.exercises.length-1]||{}).name)),blk.kind);
     if(sets){
-      if(!ex){if(lastName&&blk.kind!=="fuerza"){blk.text=blk.text.split("\n").filter(x=>x!==lastName).join("\n");newEx(lastName);lastName=null}
+      if(!ex||fresh){if(lastName&&blk.kind!=="fuerza"){blk.text=blk.text.split("\n").filter(x=>x!==lastName).join("\n");newEx(lastName);lastName=null}
         else{const prev=blk.exercises[blk.exercises.length-1];if(prev&&(!emom||emom.exs.includes(prev)))ex=prev;else newEx("Ejercicio")}}
       if(emom&&!emom.exs.includes(ex))emom.exs.push(ex);
       ex.sets.push(...sets);continue}
@@ -921,7 +932,7 @@ Reglas:
 - "50% 4" → {"pct":50,"sets":1,"reps":"4"}. "85% 3x2" → {"pct":85,"sets":3,"reps":"2"}. "3x8" sin % → {"pct":null,"sets":3,"reps":"8"}.
 - "85% max reps unbroken" → {"pct":85,"sets":1,"reps":"max","note":"unbroken"}. "60% 3x1 + Max reps" → dos entradas: {"pct":60,"sets":3,"reps":"1"} y {"pct":60,"sets":1,"reps":"max"}.
 - Una línea de % suelta después de un ejercicio pertenece a ese mismo ejercicio.
-- Complejos (el nombre une movimientos con "+", p. ej. "Clean + Jerk", "Snatch + Overhead squat"): "50% 1 + 3" es UNA serie con 1 clean + 3 jerk seguidos → {"pct":50,"sets":1,"reps":"1+3","note":"1 Clean + 3 Jerk"}. "70% 3x1 + 3" → {"pct":70,"sets":3,"reps":"1+3"}. Si una serie de fuerza no trae % ni kg, deja "pct": null (la app sugiere la carga a RIR 2 con el RM). No los separes en series distintas. Si un encabezado de sección va seguido de una palabra de subtipo ("Warm up" + "Mobility"), es UNA sola sección y lo de abajo es su contenido; no crees un bloque "Mobility". "Every 1:30 x 6" = EMOM cada 90 s por 6 series: cada línea de abajo es un ejercicio con "sets": 6 (p. ej. "2 power clean + 1 hang clean" → name "Power clean + Hang clean", reps "2+1"). Escalera de reps en fuerza (no en un metcon) "5-5-4-4-3-3-2": cada número es una serie; agrupa los iguales seguidos → [{"sets":2,"reps":"5"},{"sets":2,"reps":"4"},{"sets":2,"reps":"3"},{"sets":1,"reps":"2"}]; rmBase = el movimiento más limitante (normalmente el primero, o el que diga el texto).
+- Complejos (el nombre une movimientos con "+", p. ej. "Clean + Jerk", "Snatch + Overhead squat"): "50% 1 + 3" es UNA serie con 1 clean + 3 jerk seguidos → {"pct":50,"sets":1,"reps":"1+3","note":"1 Clean + 3 Jerk"}. "70% 3x1 + 3" → {"pct":70,"sets":3,"reps":"1+3"}. Si una serie de fuerza no trae % ni kg, deja "pct": null (la app sugiere la carga a RIR 2 con el RM). No los separes en series distintas. Si un encabezado de sección va seguido de una palabra de subtipo ("Warm up" + "Mobility"), es UNA sola sección y lo de abajo es su contenido; no crees un bloque "Mobility". "Every 1:30 x 6" = EMOM cada 90 s por 6 series: cada línea de abajo es un ejercicio con "sets": 6 (p. ej. "2 power clean + 1 hang clean" → name "Power clean + Hang clean", reps "2+1"). Superseries y triseries ("Strict pull up + DB lateral raise + bench dips" con "3x max reps + 12 + 15") son UN ejercicio con ese nombre: {"sets":3,"reps":"máx+12+15","note":"Triserie: Strict pull up máx. reps → DB lateral raise 12 → Bench dips 15"}. Escalera de reps en fuerza (no en un metcon) "5-5-4-4-3-3-2": cada número es una serie; agrupa los iguales seguidos → [{"sets":2,"reps":"5"},{"sets":2,"reps":"4"},{"sets":2,"reps":"3"},{"sets":1,"reps":"2"}]; rmBase = el movimiento más limitante (normalmente el primero, o el que diga el texto).
 - Carga fija en kg o lb → "kg" (convierte lb a kg con 0.4536), "pct": null.
 - rmBase = el levantamiento cuyo 1RM se usa para el %; normalmente el mismo nombre del ejercicio, salvo que el texto diga otro.
 - Calentamientos, WODs, intervalos y carreras: copia el texto completo en "text"; deja "exercises" vacío salvo ejercicios con % o carga.
@@ -2001,6 +2012,8 @@ function blockHTML(b,i){
    </div></article>`}
 function rmOptions(ex){const list=Object.values(S.rms).sort((a,b)=>a.name.localeCompare(b.name));let o=list.map(r=>`<option value="${esc(r.key)}"${r.key===ex.rm?" selected":""}>${esc(r.name)} · ${fmt(r.kg)} kg</option>`).join("");
   if(!S.rms[ex.rm])o=`<option value="${esc(ex.rm)}" selected>${esc(ex.rmName||ex.name)} (sin RM)</option>`+o;return o}
+function cxListHTML(ex,s){const mv=cxParts(ex.name).map(m=>m.replace(/^[A-Z]\d?\s*[.)]\s*/,""));const ns=String(s.reps||"").split("+");if(mv.length<2||ns.length!==mv.length)return "";
+  return `<ol class="cxlist">${mv.map((m,i)=>`<li><b>${esc(/^\d+$/.test(ns[i])?ns[i]:"Máx.")}</b> ${esc(m)}</li>`).join("")}</ol>`}
 function exHTML(ex,j){
   const rm=rmOf(ex);const usesPct=ex.sets.some(s=>s.pct!=null);
   return `<div class="ex" data-e="${j}" id="ex-${esc(ex.id)}">
@@ -2023,12 +2036,12 @@ function estHTML(ex,s){const kg=loadOf(s,ex);const r=s.realReps??repsNum(s);if(S
   return `<span class="chip ${better?"ok":""}">1RM estimado ≈ ${fmt(roundTo(e,0.5))} kg${r>10?" (poco fiable con más de 10 reps)":""}</span>${better&&r<=10?`<button class="btn sm" data-act="bump-rm" data-v="${roundTo(e,0.5)}">Actualizar RM</button>`:""}`}
 function setHTML(ex,s,k){
   const n=s.sets||1,dn=dN(s);
-  return `<div class="set ${s.done?"done":dn?"part":""}" data-k="${k}" id="set-${esc(s.id)}">
+  return `<div class="set ${s.done?"done":dn?"part":""}${String(s.reps||"").length>5&&plannedKg(s,ex)==null?" cx":""}" data-k="${k}" id="set-${esc(s.id)}">
    <button class="chk" data-act="done" aria-pressed="${s.done}" aria-label="${n>1?"Marcar las "+n+" series hechas":"Marcar serie hecha"}">${n>1&&dn&&!s.done?`<small>${dn}</small>`:ICON.chk}</button>
    <label class="fld"><input id="sp-${esc(s.id)}" data-f="pct" inputmode="decimal" value="${s.pct??""}" placeholder="${sugPct(s,ex)!=null?"≈"+sugPct(s,ex):"—"}" aria-label="Porcentaje">%</label>
-   <span class="fld sr"><input id="ss-${esc(s.id)}" data-f="sets" inputmode="numeric" value="${s.sets??1}" aria-label="Series">×<input id="sr-${esc(s.id)}" data-f="reps" value="${esc(s.reps)}"${String(s.reps||"").length>3?' style="font-size:12px;padding-inline:2px"':""} placeholder="reps" aria-label="Repeticiones"></span>
+   <span class="fld sr"><input id="ss-${esc(s.id)}" data-f="sets" inputmode="numeric" value="${s.sets??1}" aria-label="Series">×<input id="sr-${esc(s.id)}" data-f="reps" value="${esc(s.reps)}"${String(s.reps||"").length>3?' style="font-size:12px;padding-inline:4px;width:'+Math.min(9,String(s.reps).length*0.66+1.4).toFixed(1)+'em"':""} placeholder="reps" aria-label="Repeticiones"></span>
    <div class="calc" id="calc-${esc(s.id)}">${calcHTML(ex,s)}</div>
-   <button class="x" data-act="del-set" aria-label="Quitar serie">×</button>
+   <button class="x" data-act="del-set" aria-label="Quitar serie">×</button>${cxListHTML(ex,s)}
    ${n>1&&n<=30?`<div class="bub" role="group" aria-label="Series por separado">${[...Array(n)].map((_,i)=>`<button type="button" class="${i<dn?"on":""}" data-act="done1" data-i="${i}" aria-pressed="${i<dn}" aria-label="Serie ${i+1} de ${n}">${i<dn?ICON.chk:i+1}</button>`).join("")}<span class="small muted">${dn}/${n}</span></div>`:""}
    <input class="note" id="sn-${esc(s.id)}" data-f="note" value="${esc(s.note)}" placeholder="nota (unbroken, tempo…)" aria-label="Nota">
    ${dn?`<div class="real">Hice <input id="rk-${esc(s.id)}" data-f="realKg" inputmode="decimal" value="${s.realKg??""}" placeholder="${fmt(plannedKg(s,ex))}" aria-label="Kilos reales"> kg × <input id="rr-${esc(s.id)}" data-f="realReps" inputmode="numeric" value="${s.realReps??""}" placeholder="${repsNum(s)??"reps"}" aria-label="Repeticiones reales"> reps <span id="est-${esc(s.id)}" class="row">${estHTML(ex,s)}</span></div>`:""}
@@ -2051,6 +2064,41 @@ function viewHist(){
   const tot=list.reduce((a,x)=>{const t=sessStats(x);a.d+=t.done;a.r+=t.reps;return a},{d:0,r:0});
   return `<div class="stack">${hero("Tu registro","Historial","",`<div class="stats"><div class="stat"><b>${list.length}</b><span>entrenos</span></div><div class="stat"><b>${tot.d}</b><span>series hechas</span></div><div class="stat"><b>${tot.r}</b><span>reps hechas</span></div></div>`)}${Object.entries(groups).map(([k,arr])=>{const d=new Date(k+"-15T12:00");return `<div class="stack"><div class="eyebrow">${esc(d.toLocaleDateString("es",{month:"long",year:"numeric"}))} · ${arr.length} entrenos</div><div class="list">${arr.map(itemHTML).join("")}</div></div>`}).join("")}${backupCard()}</div>`}
 
+/* ---------- Buscador de ejercicios y RM con coincidencias aproximadas (sin tildes, alias en español/inglés y errores de tipeo) ---------- */
+const EXCAT=[["Back squat","sentadilla trasera","sentadilla","squat"],["Front squat","sentadilla frontal"],["Overhead squat","sentadilla overhead","ohs","sentadilla de arranque"],["Box squat","sentadilla a cajon"],["Zercher squat","sentadilla zercher"],
+ ["Deadlift","peso muerto"],["Sumo deadlift","peso muerto sumo"],["Romanian deadlift","peso muerto rumano","rdl"],["Good morning","buenos dias"],["Hip thrust","empuje de cadera","puente de gluteo con barra"],
+ ["Bench press","press banca","press de banca","banca"],["Incline bench press","press inclinado","banca inclinada"],["Strict press","press militar","press estricto","shoulder press","overhead press"],["Push press","press con impulso"],
+ ["Push jerk","jerk de empuje"],["Split jerk","jerk tijera","jerk en tijera"],["Clean & Jerk","envion","cargada y envion","clean and jerk","c&j"],["Snatch","arranque"],["Power snatch","arranque de potencia"],["Hang snatch","arranque colgado"],["Squat snatch","arranque completo"],["Hang power snatch","arranque de potencia colgado"],
+ ["Clean","cargada"],["Power clean","cargada de potencia"],["Hang clean","cargada colgada"],["Squat clean","cargada completa"],["Hang power clean","cargada de potencia colgada"],["Clean pull","tiron de cargada"],["Snatch pull","tiron de arranque"],["Thruster","thrusters"],
+ ["Bulgarian split squat","sentadilla bulgara","bulgara"],["Walking lunges","zancadas","estocadas","lunges"],["Step-ups","subidas al cajon"],["Pull-up","dominadas","dominada","pull up","pullups"],["Weighted pull-up","dominada con lastre","dominadas lastradas"],["Chest to bar","c2b","pecho a la barra"],
+ ["Muscle-up","muscle up","bar muscle up"],["Dips","fondos","fondos en paralelas","ring dips"],["Barbell row","remo con barra"],["Pendlay row","remo pendlay"],["Handstand push-up","hspu","flexiones de pino","flexion en parada de manos"],
+ ["Toes to bar","t2b","pies a la barra"],["Kettlebell swing","swing ruso","swing con pesa rusa","kb swing"],["Turkish get-up","levantamiento turco"],["Wall balls","wall ball","lanzamiento de balon"],["Box jump","salto al cajon"],
+ ["Farmers carry","paseo del granjero","farmer walk"],["Sled push","trineo","empuje de trineo"],["Sots press","press sots"]];
+function lev(a,b){if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function fz(nq,c){const nc=norm(c);if(!nc)return 0;if(nc===nq)return 100;if(nc.startsWith(nq))return 92;if((" "+nc).includes(" "+nq))return 86;if(nc.includes(nq))return 78;
+  const tol=w=>w.length>=7?2:w.length>=4?1:0;const qt=nq.split(" "),ct=nc.split(" ");
+  let hit=0;for(const w of qt)if(ct.some(x=>x.startsWith(w)||(w.length>=4&&x.length>=4&&lev(w,x.slice(0,Math.max(w.length,Math.min(x.length,w.length+1))))<=tol(w))||lev(w,x)<=tol(w)))hit++;
+  if(hit===qt.length)return 70-(ct.length>qt.length?4:0);if(lev(nq,nc)<=Math.max(1,Math.floor(nq.length/4)))return 64;if(hit>=2&&hit/qt.length>=0.5)return 45;return 0}
+function rmSearch(q){const nq=norm(q);if(!nq)return [];const items=[];const byN=new Map();
+  const add=(name,alts)=>{const ns=[name,...(alts||[])].map(norm);let it=ns.map(n=>byN.get(n)).find(Boolean);if(!it){it={name,alts:[],rm:null,hist:0};items.push(it)}
+    for(const a of [name,...(alts||[])])if(norm(a)!==norm(it.name)&&!it.alts.some(x=>norm(x)===norm(a)))it.alts.push(a);ns.forEach(n=>byN.set(n,it));return it};
+  for(const [n,...a] of EXCAT)add(n,a);
+  for(const k of Object.keys(LIB))add(k.replace(/\b\w/g,c=>c.toUpperCase()));
+  for(const e of Object.values(exHistory())){const it=add(e.name);it.hist+=e.rows.length}
+  for(const r of Object.values(S.rms)){const it=byN.get(norm(r.name))||add(r.name);if(!it.rm||!r.demo)it.rm=r}
+  return items.map(it=>{let best=0,via=null;for(const c of [it.name,...it.alts,...(it.rm?[it.rm.name]:[])]){const s=fz(nq,c);if(s>best){best=s;via=c}}return Object.assign({},it,{score:best+(it.rm?3:0)+(it.hist?1:0),via})})
+    .filter(x=>x.score>=45).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)).slice(0,12)}
+function rmListHTML(){const list=Object.values(S.rms).sort((a,b)=>a.name.localeCompare(b.name));
+  return list.length?list.map(rmCard).join(""):`<div class="card empty">Todavía no anotas RM. Empieza por los levantamientos que más se repiten en tu programación (snatch, clean, back squat, deadlift).</div>`}
+function rmResultsHTML(){const q=(S.ui.rmQ||"").trim();if(!q)return "";
+  const res=rmSearch(q);const exact=res.some(x=>x.score>=78);
+  if(!res.length)return `<div class="card empty">No encontré nada parecido a “${esc(q)}”. <button class="btn sm" data-act="rm-pick" data-v="${esc(q)}">Anotar un RM de “${esc(q)}”</button></div>`;
+  const mine=res.filter(x=>x.rm),rest=res.filter(x=>!x.rm);
+  return `<div class="eyebrow">${exact?"Resultados":"¿Quisiste decir…?"} · ${res.length}</div>
+   ${mine.map(x=>(x.via&&norm(x.via)!==norm(x.rm.name)?`<p class="small muted rmvia">“${esc(q)}” coincide con <b>${esc(x.via)}</b></p>`:"")+rmCard(x.rm)).join("")}
+   ${rest.length?`<div class="card stack rmfind">${rest.map(x=>`<div class="row rmhit"><span style="flex:1"><b>${esc(x.name)}</b>${x.via&&norm(x.via)!==norm(x.name)?` <span class="small muted">(${esc(x.via)})</span>`:""}<br><span class="small muted">Sin RM${x.hist?" · "+x.hist+(x.hist===1?" vez":" veces")+" en tu historial":""}</span></span><button class="btn sm" data-act="rm-pick" data-v="${esc(x.name)}">Anotar RM</button></div>`).join("")}</div>`:""}`}
+
 function viewRM(){
   const list=Object.values(S.rms).sort((a,b)=>a.name.localeCompare(b.name));
   const e=S.ui.est||{};const ev=est1RM(num(e.w),num(e.r));
@@ -2058,6 +2106,8 @@ function viewRM(){
   const head=hero("Fuerza",seg==="bm"?"Benchmarks":"Mis RM",seg==="bm"?"Los WOD de referencia de CrossFit y tus marcas.":"Tu 1RM por ejercicio. Cada % del entreno se calcula desde aquí.",`<div class="seg" role="tablist"><button role="tab" aria-selected="${seg==="rm"}" data-act="seg" data-v="rm">RM</button><button role="tab" aria-selected="${seg==="bm"}" data-act="seg" data-v="bm">Benchmarks CrossFit</button></div>`);
   if(seg==="bm")return `<div class="stack">${head}${viewBench()}</div>`;
   return `<div class="stack">${head}
+   <div class="rmsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="rm-q" value="${esc(S.ui.rmQ||"")}" placeholder="Buscar ejercicio o RM (ej. sentadilla, clean)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Buscar ejercicio o RM">${S.ui.rmQ?`<button class="x" data-act="rm-q-clear" aria-label="Borrar búsqueda">×</button>`:""}</div>
+   <div id="rm-res" class="stack"${(S.ui.rmQ||"").trim()?"":" hidden"}>${rmResultsHTML()}</div>
    ${S.demo?`<div class="banner">Estos RM son de ejemplo y desaparecen cuando anotes el primero tuyo.</div>`:""}
    <div class="card stack"><div class="eyebrow">Nuevo RM</div>
      <div class="addrm"><label>Ejercicio<input id="nrm-name" placeholder="Back squat" value="${esc(S.ui.nrmName||"")}"></label><label>1RM (kg)<input id="nrm-kg" type="number" inputmode="decimal" step="0.5" value="${esc(S.ui.nrmKg||"")}"></label><button class="btn pri" data-act="add-rm">Guardar</button></div>
@@ -2069,7 +2119,7 @@ function viewRM(){
      <div class="row"><label for="set-round">Redondear a</label><select id="set-round" data-g="round">${[0.5,1,2,2.5,5].map(v=>`<option value="${v}"${v===S.settings.round?" selected":""}>${fmt(v)} kg</option>`).join("")}</select>
      <label for="set-bar" style="margin-left:8px">Barra</label><select id="set-bar" data-g="bar">${[20,15,10,0].map(v=>`<option value="${v}"${v===S.settings.bar?" selected":""}>${v?v+" kg":"sin barra"}</option>`).join("")}</select></div>
      <p class="small muted" style="margin:0">Con discos de 0,5 kg puedes subir de 1 en 1 kg; si el box solo tiene 1,25 kg, usa 2,5 kg.</p></div>
-   ${list.length?list.map(rmCard).join(""):`<div class="card empty">Todavía no anotas RM. Empieza por los levantamientos que más se repiten en tu programación (snatch, clean, back squat, deadlift).</div>`}
+   <div id="rm-list" class="stack"${(S.ui.rmQ||"").trim()?" hidden":""}>${rmListHTML()}</div>
    <details class="card"><summary>Cómo se calcula y en qué se basa</summary>
      <ul>
       <li><b>% del 1RM.</b> Kilos = 1RM × % y se redondea a los discos disponibles. Los discos se muestran por lado según la barra elegida.</li>
@@ -2226,6 +2276,7 @@ const NUMF=new Set(["pct","sets","realKg","realReps","kg"]);
 function refreshEx(s,ex){const st=sessStats(s);const sm=$("#sum-"+CSS.escape(s.id));if(sm)sm.innerHTML=sumHTML(st);
   if(!ex)return;for(const set of ex.sets){const c=$("#calc-"+CSS.escape(set.id));if(c)c.innerHTML=calcHTML(ex,set);const e=$("#est-"+CSS.escape(set.id));if(e)e.innerHTML=estHTML(ex,set)}
   const p=$("#pri-"+CSS.escape(ex.id));if(p)p.innerHTML=priHTML(ex)}
+document.addEventListener("input",ev=>{if(ev.target&&ev.target.id==="rm-q"){S.ui.rmQ=ev.target.value;const el=document.getElementById("rm-res"),ls=document.getElementById("rm-list");const on=!!S.ui.rmQ.trim();if(el){el.innerHTML=rmResultsHTML();el.hidden=!on}if(ls)ls.hidden=on;const w=ev.target.parentNode;if(w&&!!S.ui.rmQ!==!!w.querySelector(".x")){if(S.ui.rmQ){const b=document.createElement("button");b.className="x";b.dataset.act="rm-q-clear";b.setAttribute("aria-label","Borrar búsqueda");b.textContent="×";w.appendChild(b)}else w.querySelector(".x").remove()}}},true);
 document.addEventListener("input",ev=>{const t=ev.target;
   if(t.id==="est-w"||t.id==="est-r"){S.ui.est={open:true,w:$("#est-w").value,r:$("#est-r").value};const v=est1RM(num(S.ui.est.w),num(S.ui.est.r));const b=$('[data-act="use-est"]');b.disabled=!v;b.textContent="Usar "+(v?fmt(roundTo(v,0.5))+" kg":"");return}
   if(t.id&&t.id.startsWith("q-")&&S.ui.q){const k=t.id.slice(2);if(k.startsWith("rm-"))(S.ui.q.rm=S.ui.q.rm||{})[k.slice(3)]=t.value;else if(k==="5k")S.ui.q.t5kRaw=t.value;else if(k==="race"||k==="ws")S.ui.q[k==="ws"?"withStrength":"race"]=t.checked;else S.ui.q[k]=t.value;return}
@@ -2333,6 +2384,8 @@ document.addEventListener("click",ev=>{const btn=ev.target.closest("[data-act]")
     case "pu-day":{const f=S.ui.pf,i=+btn.dataset.v;f.days=f.days.includes(i)?f.days.filter(x=>x!==i):f.days.concat(i).sort();render();break}
     case "pu-min":S.ui.pf.mins=+btn.dataset.v;render();break;
     case "pu-make":puMake();break;
+    case "rm-pick":S.ui.nrmName=btn.dataset.v;S.ui.rmQ="";render();setTimeout(()=>{const k=$("#nrm-kg");if(k){k.scrollIntoView({block:"center"});k.focus()}},30);break;
+    case "rm-q-clear":S.ui.rmQ="";render();setTimeout(()=>$("#rm-q")&&$("#rm-q").focus(),30);break;
     case "bw-day":{bwSync();const f=S.ui.bf,i=+btn.dataset.v;f.days=f.days.includes(i)?f.days.filter(x=>x!==i):f.days.concat(i).sort();render();break}
     case "bw-min":bwSync();S.ui.bf.mins=+btn.dataset.v;render();break;
     case "bw-bar":bwSync();S.ui.bf.bar=btn.dataset.v==="1";render();break;
